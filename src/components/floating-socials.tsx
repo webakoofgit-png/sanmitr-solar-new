@@ -66,7 +66,7 @@ export function FloatingSocials({
       </a>
       <div className="mobile-action-bar">
         <Link to="/contact" className="mobile-quote">
-          Get a free solar consultation <ArrowRight size={17} />
+          Request a solar assessment <ArrowRight size={17} />
         </Link>
         <aside className="floating-socials" aria-label="Connect with Sanmitra Solar">
           {socials.map((item) =>

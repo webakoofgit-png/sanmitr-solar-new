@@ -14,7 +14,10 @@ export type SolarEstimate = {
   annualCarbonReductionKg: number;
 };
 
-export function estimateSolarSavings(monthlyBillInr: number, tariffInrPerKwh = 8): SolarEstimate | null {
+export function estimateSolarSavings(
+  monthlyBillInr: number,
+  tariffInrPerKwh = 8,
+): SolarEstimate | null {
   if (!Number.isFinite(monthlyBillInr) || monthlyBillInr <= 0) return null;
   if (!Number.isFinite(tariffInrPerKwh) || tariffInrPerKwh <= 0) return null;
 

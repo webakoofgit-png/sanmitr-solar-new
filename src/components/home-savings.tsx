@@ -4,7 +4,9 @@ import { ArrowRight } from "lucide-react";
 import { estimateSolarSavings } from "@/lib/solar-estimates";
 export function HomeSavings() {
   const [bill, setBill] = useState(5000);
-  const estimate = estimateSolarSavings(bill, 8);
+  const [monthlyUnits, setMonthlyUnits] = useState(625);
+  const tariff = bill > 0 && monthlyUnits > 0 ? bill / monthlyUnits : 8;
+  const estimate = estimateSolarSavings(bill, tariff);
   return (
     <section className="home-calculator brand-surface-band py-12 md:py-16">
       <div className="site-wrap grid gap-12 md:grid-cols-2 md:gap-16">
@@ -12,22 +14,40 @@ export function HomeSavings() {
           <p className="eyebrow">YOUR SOLAR SAVINGS</p>
           <h2 className="section-heading mt-5">Discover what solar could save you.</h2>
           <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground">
-            Start with your monthly electricity bill. Then explore the assumptions in the full
-            calculator.
+            Enter your monthly electricity use and bill for an illustrative solar estimate.
           </p>
-          <label className="field-label mt-9" htmlFor="home-bill">
-            Monthly electricity bill <span>INR</span>
-          </label>
-          <div className="input-prefix">
-            <span>₹</span>
-            <input
-              id="home-bill"
-              type="number"
-              min={1}
-              max={100000000}
-              value={bill}
-              onChange={(e) => setBill(Number(e.target.value))}
-            />
+          <div className="home-savings-inputs mt-9">
+            <div>
+              <label className="field-label" htmlFor="home-units">
+                Monthly units consumed <span>kWh</span>
+              </label>
+              <input
+                id="home-units"
+                className="form-control mt-2"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={1000000}
+                value={monthlyUnits}
+                onChange={(e) => setMonthlyUnits(Number(e.target.value))}
+              />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="home-bill">
+                Monthly electricity bill <span>INR</span>
+              </label>
+              <div className="input-prefix mt-2">
+                <span>₹</span>
+                <input
+                  id="home-bill"
+                  type="number"
+                  min={1}
+                  max={100000000}
+                  value={bill}
+                  onChange={(e) => setBill(Number(e.target.value))}
+                />
+              </div>
+            </div>
           </div>
           <input
             type="range"
@@ -47,7 +67,7 @@ export function HomeSavings() {
                 aria-pressed={bill === amount}
                 onClick={() => setBill(amount)}
               >
-                ?{amount.toLocaleString("en-IN")}
+                ₹{amount.toLocaleString("en-IN")}
               </button>
             ))}
           </div>
@@ -74,8 +94,9 @@ export function HomeSavings() {
             </div>
           </div>
           <p className="mt-6 text-[11px] leading-6 text-white/60">
-            Illustrative model: ₹8/kWh tariff, 80% bill offset, 4.5 peak-sun hours/day and 78%
-            performance ratio. No subsidy included. Actual results depend on your site.
+            Illustrative model: ₹{tariff.toFixed(2)}/kWh from your bill and usage, 80% bill offset,
+            4.5 peak-sun hours/day and 78% performance ratio. No subsidy included. Actual results
+            depend on your site.
           </p>
           <Link to="/calculator" className="admin-save !bg-brand-orange !text-brand-ink">
             Personalize my estimate <ArrowRight size={16} />

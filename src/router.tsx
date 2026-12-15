@@ -63,8 +63,8 @@ export const routes: RouteObject[] = [
       contentRoute(
         "/",
         HomePage,
-        "Power Your Home. Brighten Your Future.",
-        "Explore thoughtful solar solutions for homes and businesses with Sanmitra Solar.",
+        "Rooftop solar planning for homes and businesses",
+        "Estimate your solar potential and explore a practical, property-specific approach to rooftop solar.",
       ),
       contentRoute(
         "/about",
@@ -83,8 +83,8 @@ export const routes: RouteObject[] = [
       contentRoute(
         "/projects",
         ProjectsPage,
-        "Our projects",
-        "Explore Sanmitra Solar project stories and clearly labelled design concepts.",
+        "Solar planning examples",
+        "Explore clearly labelled residential, commercial and industrial rooftop solar concepts.",
       ),
       { path: "/projects/:slug", element: <DetailRoute Page={ProjectDetailPage} /> },
       contentRoute(
@@ -109,7 +109,7 @@ export const routes: RouteObject[] = [
       contentRoute(
         "/contact",
         ContactRoute,
-        "Get a free consultation",
+        "Request a solar assessment",
         "Tell Sanmitra Solar about your property and energy needs.",
       ),
       contentRoute("*", NotFoundPage, "Page not found", "This page could not be found."),

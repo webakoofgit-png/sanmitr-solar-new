@@ -1,7 +1,6 @@
 import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { Toaster } from "sonner";
-import { SitePreloader } from "@/components/site-preloader";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 
 class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -48,7 +47,6 @@ export function AppLayout() {
 
   return (
     <>
-      <SitePreloader />
       <AppErrorBoundary key={pathname}>
         <Outlet />
       </AppErrorBoundary>

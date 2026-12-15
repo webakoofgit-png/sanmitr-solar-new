@@ -13,24 +13,26 @@ import {
   Menu,
   Sun,
   X,
-  Zap,
 } from "lucide-react";
 import { z } from "zod";
 
 import {
-  CinematicHero,
   ProjectShowcase,
   InstallationProcess,
-  Testimonials,
-  Sustainability,
   ContactActions,
   CompanyFigures,
   demoProjects,
   usePublished,
   useSiteSettings,
 } from "./solar-experience";
-import { useSolarMotion } from "@/hooks/use-solar-motion";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Accordion,
   AccordionContent,
@@ -41,7 +43,6 @@ import { estimateSolarSavings, SOLAR_ASSUMPTIONS } from "@/lib/solar-estimates";
 import { homeSolar } from "@/lib/solar-images";
 import rooftopSolar from "@/assets/solar-rooftop-editorial.jpg";
 import { LumenRoofHero } from "@/components/lumen-roof-hero";
-import { HomeContactPopup } from "@/components/home-contact-popup";
 
 const navItems = [
   { label: "Our approach", to: "/about" as const },
@@ -195,7 +196,6 @@ export function SiteFooter() {
 }
 
 function PageFrame({ children, inverse = false }: { children: ReactNode; inverse?: boolean }) {
-  useSolarMotion();
   return (
     <>
       <SiteHeader inverse={inverse} />
@@ -207,13 +207,96 @@ function PageFrame({ children, inverse = false }: { children: ReactNode; inverse
 }
 
 export function HomePage() {
+  const { data: settings } = useSiteSettings();
+  const solutionsRef = useRef<HTMLElement>(null);
+  const hasOpenedSolutionsEnquiry = useRef(false);
+  const [solutionsEnquiryOpen, setSolutionsEnquiryOpen] = useState(false);
+  const [popupName, setPopupName] = useState("");
+  const [popupEmail, setPopupEmail] = useState("");
+  const [popupPhone, setPopupPhone] = useState("");
+  const [popupMessage, setPopupMessage] = useState("");
+  const [popupError, setPopupError] = useState("");
+  const [popupSubmitting, setPopupSubmitting] = useState(false);
+  const [popupSubmitted, setPopupSubmitted] = useState(false);
+
+  useEffect(() => {
+    const section = solutionsRef.current;
+    if (!section) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting || hasOpenedSolutionsEnquiry.current) return;
+        hasOpenedSolutionsEnquiry.current = true;
+        setSolutionsEnquiryOpen(true);
+        observer.disconnect();
+      },
+      { rootMargin: "0px 0px -30% 0px", threshold: 0.08 },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  async function submitSolutionsEnquiry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPopupError("");
+
+    const name = popupName.trim();
+    const email = popupEmail.trim();
+    const phone = popupPhone.trim();
+    const message = popupMessage.trim();
+    if (!name) return setPopupError("Please enter your name.");
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setPopupError("Enter a valid email address.");
+    if (!message) return setPopupError("Please share what you’d like to discuss.");
+
+    const publicContact = settings?.["contact"];
+    const configuredNumber = String(publicContact?.["whatsapp"] ?? "").replace(/\D/g, "");
+    const whatsappNumber = /^[1-9]\d{9,14}$/.test(configuredNumber) ? configuredNumber : "";
+    const contactEmail = String(publicContact?.["email"] ?? "");
+    const details = [
+      "Sanmitra Solar enquiry",
+      "Name: " + name,
+      "Email: " + email,
+      "Phone: " + (phone || "Not supplied"),
+      "",
+      message,
+    ].join("\n");
+
+    setPopupSubmitting(true);
+    try {
+      if (whatsappNumber) {
+        window.open(
+          `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(details)}`,
+          "_blank",
+          "noopener,noreferrer",
+        );
+      } else if (contactEmail) {
+        window.location.href = `mailto:${contactEmail}?subject=${encodeURIComponent(
+          `Solar enquiry from ${name}`,
+        )}&body=${encodeURIComponent(details)}`;
+      } else {
+        const url = URL.createObjectURL(new Blob([details], { type: "text/plain;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "sanmitra-solar-enquiry.txt";
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      setPopupSubmitted(true);
+    } catch {
+      setPopupError("Your enquiry could not be prepared. Please try again.");
+    } finally {
+      setPopupSubmitting(false);
+    }
+  }
+
   return (
     <PageFrame inverse>
       <LumenRoofHero />
 
       <AboutSolarStory />
 
-      <section className="site-wrap py-12 md:py-16">
+      <section ref={solutionsRef} className="site-wrap py-12 md:py-16">
         <div className="grid items-end gap-5 md:grid-cols-[1fr_auto]">
           <div>
             <p className="eyebrow">OUR SOLAR SOLUTIONS</p>
@@ -249,7 +332,7 @@ export function HomePage() {
               Have a larger site in mind?
             </h3>
             <p className="mt-4 max-w-sm text-sm leading-6 text-primary-foreground/70">
-              Share your roof area, electricity use and plans. We?ll help you work out what to
+              Share your roof area, electricity use and plans. We’ll help you work out what to
               explore next.
             </p>
             <Button
@@ -265,57 +348,112 @@ export function HomePage() {
         </div>
       </section>
 
+      <Dialog open={solutionsEnquiryOpen} onOpenChange={setSolutionsEnquiryOpen}>
+        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-md border-0 bg-[#f4f9fc] p-0">
+          <div className="px-7 py-8 sm:px-9">
+            {popupSubmitted ? (
+              <div className="py-8 text-center" role="status">
+                <span className="success-icon mx-auto">
+                  <Check size={19} />
+                </span>
+                <DialogTitle className="mt-5 font-display text-3xl">
+                  Thank you, {popupName}.
+                </DialogTitle>
+                <DialogDescription className="mt-3 leading-6">
+                  Your enquiry is ready. Complete sending it in the application that opened.
+                </DialogDescription>
+              </div>
+            ) : (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="text-left font-display text-2xl leading-tight">
+                    Let’s talk solar.
+                  </DialogTitle>
+                  <DialogDescription className="text-left text-base leading-6">
+                    Share a few details and we’ll help you explore the next step.
+                  </DialogDescription>
+                </DialogHeader>
+                <form className="mt-7 space-y-5" onSubmit={submitSolutionsEnquiry} noValidate>
+                  <div>
+                    <label className="field-label" htmlFor="popup-name">
+                      Your name
+                    </label>
+                    <input
+                      id="popup-name"
+                      className="form-control mt-2"
+                      autoComplete="name"
+                      value={popupName}
+                      onChange={(event) => setPopupName(event.target.value)}
+                      maxLength={100}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="popup-email">
+                      Email address
+                    </label>
+                    <input
+                      id="popup-email"
+                      className="form-control mt-2"
+                      type="email"
+                      autoComplete="email"
+                      value={popupEmail}
+                      onChange={(event) => setPopupEmail(event.target.value)}
+                      maxLength={254}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="popup-phone">
+                      Phone <span>(optional)</span>
+                    </label>
+                    <input
+                      id="popup-phone"
+                      className="form-control mt-2"
+                      type="tel"
+                      autoComplete="tel"
+                      value={popupPhone}
+                      onChange={(event) => setPopupPhone(event.target.value)}
+                      maxLength={30}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="popup-message">
+                      What would you like to discuss?
+                    </label>
+                    <textarea
+                      id="popup-message"
+                      className="form-control mt-2 min-h-24 resize-y py-3"
+                      value={popupMessage}
+                      onChange={(event) => setPopupMessage(event.target.value)}
+                      maxLength={3000}
+                      required
+                    />
+                  </div>
+                  {popupError && (
+                    <p className="text-sm text-destructive" role="alert">
+                      {popupError}
+                    </p>
+                  )}
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="w-full rounded-sm"
+                    disabled={popupSubmitting}
+                  >
+                    {popupSubmitting ? "Preparing…" : "Send enquiry"}
+                  </Button>
+                </form>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <HomeSavings />
       <CompanyFigures />
       <EnergyStory />
-
-      <section className="site-wrap py-12 md:py-16" data-reveal>
-        <p className="eyebrow">THE PROJECT JOURNAL</p>
-        <h2 className="section-heading mt-5 mb-10">Real projects. Real impact.</h2>
-        <ProjectShowcase compact />
-      </section>
-      <section
-        className="site-wrap grid gap-12 py-12 md:grid-cols-2 md:gap-16 md:py-16"
-        data-reveal
-      >
-        <div>
-          <p className="eyebrow">WHAT TO LOOK FOR</p>
-          <h2 className="section-heading mt-5">
-            Built on trust.
-            <br />
-            Powered by innovation.
-          </h2>
-          <p className="mt-6 text-sm leading-7 text-muted-foreground">
-            A solar proposal should stand up to good questions. These are the details we believe
-            every energy conversation deserves.
-          </p>
-        </div>
-        <div>
-          {[
-            [
-              "A considered design",
-              "Start with a site assessment, your energy needs and clearly stated assumptions.",
-            ],
-            [
-              "Quality in the details",
-              "Discuss equipment, electrical protection, installation scope and warranty terms.",
-            ],
-            [
-              "A clear handover",
-              "Ask about system checks, documentation and the support available after installation.",
-            ],
-          ].map(([title, body], index) => (
-            <div className="border-t border-border py-6" key={title}>
-              <p className="text-xs text-brand-teal">0{index + 1}</p>
-              <h3 className="mt-3 font-display text-xl font-semibold">{title}</h3>
-              <p className="mt-3 text-sm leading-7 text-muted-foreground">{body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
       <InstallationProcess />
-      <Testimonials />
-      <Sustainability />
 
       <section className="site-wrap grid gap-10 py-12 md:grid-cols-[0.75fr_1.25fr] md:gap-16 md:py-16">
         <div>
@@ -370,10 +508,11 @@ export function HomePage() {
           <div>
             <p className="eyebrow eyebrow-light">A thoughtful next step</p>
             <h2 className="mt-4 max-w-3xl font-display text-4xl font-semibold leading-tight text-primary-foreground md:text-5xl">
-              Ready to make room for a little more sunshine?
+              Ready for a property-specific solar conversation?
             </h2>
             <p className="mt-4 max-w-xl text-primary-foreground/75">
-              Start with a question. We’ll help you work out what to explore next.
+              Share your electricity bill and property type so the first discussion starts with
+              useful context.
             </p>
           </div>
           <Button
@@ -387,7 +526,6 @@ export function HomePage() {
           </Button>
         </div>
       </section>
-      <HomeContactPopup />
     </PageFrame>
   );
 }
@@ -406,10 +544,7 @@ function SolutionPanel({
   to: "/solutions/residential" | "/solutions/commercial";
 }) {
   return (
-    <Link
-      to={to}
-      className="solution-panel group"
-    >
+    <Link to={to} className="solution-panel group">
       <img
         src={image}
         alt=""
@@ -435,26 +570,23 @@ function SolutionPanel({
 
 function EnergyStory() {
   return (
-    <section className="energy-band overflow-hidden py-10 md:py-16">
-      <div className="site-wrap grid items-center gap-10 md:grid-cols-[0.9fr_1.1fr] md:gap-16">
+    <section className="energy-band overflow-hidden py-12 md:py-20">
+      <div className="site-wrap grid items-center gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
         <div className="max-w-lg">
-          <p className="eyebrow">A simple idea, made visible</p>
-          <h2 className="section-heading mt-4">See how sunshine powers your world.</h2>
+          <p className="eyebrow">Your energy, made visible</p>
+          <h2 className="section-heading mt-4">Watch solar power move through your home.</h2>
           <p className="mt-5 leading-7 text-muted-foreground">
-            Solar panels turn daylight into electricity for your property. A suitable system depends
-            on your energy use, roof and local conditions.
+            Follow an illustrative live energy flow from the roof to your appliances and the grid.
+            Actual generation changes with your system, property and weather.
           </p>
-          <ol className="mt-8 grid gap-4 border-l border-border pl-5">
+          <ol className="energy-explainer mt-8 grid gap-4">
             {[
-              ["01", "Sunlight reaches the panels"],
-              ["02", "The system converts it to electricity"],
-              ["03", "Your property uses the energy"],
-              ["04", "The grid supports what you still need"],
+              ["01", "Panels generate electricity in daylight"],
+              ["02", "Your home uses solar power first"],
+              ["03", "Surplus energy can flow to the grid"],
             ].map(([num, text]) => (
-              <li key={num} className="relative flex gap-4">
-                <span className="absolute -left-[27px] top-0.5 grid size-[18px] place-items-center rounded-full border border-brand-teal bg-background text-[9px] font-bold text-brand-teal">
-                  {num}
-                </span>
+              <li key={num} className="flex items-center gap-4">
+                <span>{num}</span>
                 <span className="text-sm leading-6 text-foreground/80">{text}</span>
               </li>
             ))}
@@ -468,35 +600,114 @@ function EnergyStory() {
 
 function EnergyDiagram() {
   return (
-    <div className="energy-visual relative">
-      <img
-        src={homeSolar}
-        alt="Solar panels on a modern home in daylight"
-        width={1920}
-        height={1080}
-        loading="lazy"
-        className="aspect-[1.2] w-full object-cover"
-      />
-      <div className="energy-diagram-overlay" />
-      <div className="energy-sun">
-        <Sun size={30} />
+    <div className="energy-monitor" aria-label="Illustrative live solar energy dashboard">
+      <div className="energy-monitor-head">
+        <div>
+          <span className="energy-status">
+            <i /> SYSTEM ONLINE
+          </span>
+          <h3>Home energy flow</h3>
+        </div>
+        <div className="energy-weather">
+          <Sun size={21} aria-hidden="true" />
+          <span>Clear daylight</span>
+        </div>
       </div>
-      <div className="energy-label label-panels">
-        <Zap size={14} /> SOLAR PANELS
-      </div>
-      <div className="energy-label label-home">YOUR HOME</div>
+
       <svg
-        className="energy-lines"
-        viewBox="0 0 600 400"
+        className="energy-home-diagram"
+        viewBox="0 0 680 390"
         role="img"
-        aria-label="Illustration of energy flowing from solar panels to a home"
+        aria-label="Professional architectural illustration of a home with rooftop solar panels"
       >
-        <path d="M155 235 C 238 165, 280 174, 344 230" className="energy-line" />
-        <path d="M155 245 C 238 175, 280 184, 344 240" className="energy-line solar-flow" />
+        <defs>
+          <linearGradient id="energy-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#dff3ff" />
+            <stop offset="1" stopColor="#f7fbfd" />
+          </linearGradient>
+        </defs>
+
+        <rect width="680" height="410" rx="24" fill="url(#energy-sky)" />
+        <circle cx="585" cy="56" r="34" fill="#f9a800" opacity=".14" />
+        <circle cx="585" cy="56" r="18" fill="#f9a800" />
+        <ellipse cx="365" cy="307" rx="248" ry="28" fill="#8ca2ab" opacity=".16" />
+
+        <image
+          href="/lumen/energy-home-professional.png"
+          x="80"
+          y="43"
+          width="545"
+          height="307"
+          preserveAspectRatio="xMidYMid meet"
+        />
+
+        <g className="energy-circuit" aria-hidden="true">
+          <path d="M410 135 C421 172 437 214 444 244" className="energy-circuit-underlay" />
+          <path d="M444 244 C488 251 541 263 590 275" className="energy-circuit-underlay" />
+          <path
+            d="M444 244 L444 302 C355 321 246 326 135 318"
+            className="energy-circuit-underlay"
+          />
+
+          <path d="M410 135 C421 172 437 214 444 244" className="energy-circuit-line" />
+          <path d="M444 244 C488 251 541 263 590 275" className="energy-circuit-line" />
+          <path d="M444 244 L444 302 C355 321 246 326 135 318" className="energy-circuit-line" />
+
+          <path
+            d="M410 135 C421 172 437 214 444 244 C488 251 541 263 590 275"
+            className="energy-circuit-pulse energy-circuit-pulse-home"
+            pathLength="1"
+          />
+          <path
+            d="M444 244 L444 302 C355 321 246 326 135 318"
+            className="energy-circuit-pulse energy-circuit-pulse-grid"
+            pathLength="1"
+          />
+
+          <path d="M410 135V38" className="energy-leader" />
+          <path d="M135 318V365" className="energy-leader" />
+          <path d="M590 275V365" className="energy-leader" />
+          <text x="374" y="18" className="energy-route-kicker">
+            SOLAR
+          </text>
+          <text x="374" y="34" className="energy-route-value">
+            4.8 kW
+          </text>
+          <text x="38" y="384" className="energy-route-kicker">
+            GRID EXPORT
+          </text>
+          <text x="38" y="401" className="energy-route-value">
+            1.2 kW
+          </text>
+          <text x="554" y="384" className="energy-route-kicker">
+            HOME
+          </text>
+          <text x="554" y="401" className="energy-route-value">
+            3.6 kW
+          </text>
+        </g>
       </svg>
-      <div className="energy-caption">
-        <span className="energy-live-dot" /> DAYLIGHT TO EVERYDAY ENERGY
+
+      <div className="energy-metrics">
+        <div>
+          <span>Today’s generation</span>
+          <strong>
+            22.4 <small>kWh</small>
+          </strong>
+        </div>
+        <div>
+          <span>Estimated bill offset</span>
+          <strong>
+            80<small>%</small>
+          </strong>
+        </div>
+        <div className="energy-bars" aria-hidden="true">
+          {[42, 58, 70, 86, 74, 62, 48].map((height, index) => (
+            <i key={index} style={{ height: `${height}%` }} />
+          ))}
+        </div>
       </div>
+      <p className="energy-disclaimer">Illustrative live view — not actual system telemetry.</p>
     </div>
   );
 }
@@ -776,7 +987,12 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
             ))}
           </ul>
           <Button asChild className="mt-8 rounded-sm">
-            <Link to={{ pathname: "/contact", search: new URLSearchParams({ service: solution.title }).toString() }}>
+            <Link
+              to={{
+                pathname: "/contact",
+                search: new URLSearchParams({ service: solution.title }).toString(),
+              }}
+            >
               Ask about {solution.title.toLowerCase()} <ArrowRight size={15} />
             </Link>
           </Button>
@@ -811,9 +1027,9 @@ export function ProjectsPage() {
   return (
     <PageFrame>
       <ContentHero
-        kicker="Project journal"
-        title="Real projects. Real impact."
-        description="Explore solar possibilities. Design concepts are labelled clearly and will give way to verified project stories as they are published."
+        kicker="Planning examples"
+        title="See how different properties shape a solar brief."
+        description="These clearly labelled concepts show the questions a residential, commercial or industrial project may need to answer."
         image={rooftopSolar}
       />
       <section className="site-wrap py-10 md:py-14">
