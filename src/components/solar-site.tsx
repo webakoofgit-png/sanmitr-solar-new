@@ -8,7 +8,10 @@ import {
   ArrowDownRight,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
+  Calculator,
   Check,
+  MessageCircle,
   ChevronDown,
   Menu,
   Sun,
@@ -41,6 +44,7 @@ import {
 } from "@/components/ui/accordion";
 import { estimateSolarSavings, SOLAR_ASSUMPTIONS } from "@/lib/solar-estimates";
 import { homeSolar } from "@/lib/solar-images";
+import defaultLogo from "@/assets/logo.png";
 import rooftopSolar from "@/assets/solar-rooftop-editorial.jpg";
 import { LumenRoofHero } from "@/components/lumen-roof-hero";
 
@@ -51,10 +55,15 @@ const navItems = [
   { label: "Insights", to: "/blog" as const },
 ];
 
+function getBrandLogo(settings: ReturnType<typeof useSiteSettings>["data"]) {
+  return typeof settings?.["brand"]?.["logo"] === "string" && settings["brand"]["logo"]
+    ? String(settings["brand"]["logo"])
+    : defaultLogo;
+}
+
 export function SiteHeader({ inverse = false }: { inverse?: boolean }) {
   const { data: settings } = useSiteSettings();
-  const logo =
-    typeof settings?.["brand"]?.["logo"] === "string" ? String(settings["brand"]["logo"]) : "";
+  const logo = getBrandLogo(settings);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -69,23 +78,13 @@ export function SiteHeader({ inverse = false }: { inverse?: boolean }) {
     <header
       className={`site-header fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${scrolled ? "is-scrolled" : inverse ? "is-inverse" : ""}`}
     >
-      <div className="site-wrap flex h-[76px] items-center justify-between gap-6">
+      <div className="site-wrap flex h-[112px] items-center justify-between gap-6">
         <Link
           to="/"
           aria-label="Sanmitra Solar home"
           className="group inline-flex items-center gap-2.5"
         >
-          {logo ? (
-            <img src={logo} alt="Sanmitra Solar" className="max-h-10 max-w-36 object-contain" />
-          ) : (
-            <span className="brand-mark">
-              <Sun aria-hidden="true" size={20} strokeWidth={2.2} />
-            </span>
-          )}
-          <span className="font-display text-[15px] font-extrabold leading-none">
-            SANMITRA<span className="brand-word-accent">.</span>
-            <span className="ml-1 text-[11px] font-semibold tracking-normal opacity-65">SOLAR</span>
-          </span>
+          <img src={logo} alt="Sanmitra Solar" className="max-h-24 max-w-72 object-contain" />
         </Link>
         <nav aria-label="Main navigation" className="hidden items-center gap-8 lg:flex">
           {navItems.map((item) => (
@@ -140,56 +139,62 @@ export function SiteHeader({ inverse = false }: { inverse?: boolean }) {
 
 export function SiteFooter() {
   const { data: settings } = useSiteSettings();
+  const logo = getBrandLogo(settings);
   return (
     <footer className="site-footer">
-      <div className="site-wrap footer-main grid gap-6 py-7 md:grid-cols-[1.2fr_1fr_1fr] md:gap-10 md:py-8">
-        <div className="max-w-sm">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <span className="brand-mark">
-              <Sun size={20} />
-            </span>
-            <span className="font-display text-base font-extrabold">
-              SANMITRA<span className="brand-word-accent">.</span> SOLAR
-            </span>
-          </Link>
-          <p className="mt-3 text-xs leading-6 text-primary-foreground/70">
-            Solar for your home and business. Start with a clear plan.
-          </p>
-        </div>
-        <div>
-          <p className="footer-label">Explore</p>
-          <div className="mt-3 grid gap-2 text-xs text-primary-foreground/80">
+      <div className="site-wrap">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-8 py-10 md:pr-14 lg:grid-cols-[1.5fr_1fr_1fr_1.1fr] lg:gap-8 lg:py-14">
+          <div className="col-span-2 md:col-span-1">
+            <Link to="/" className="inline-block overflow-hidden align-top">
+              <img
+                src={logo}
+                alt="Sanmitra Solar"
+                className={logo === defaultLogo ? "footer-logo" : "max-h-20 max-w-48 object-contain"}
+              />
+            </Link>
+            <p className="mt-4 max-w-68 text-sm leading-6">
+              Rooftop solar for homes, businesses and industrial sites.
+            </p>
+            <div className="flex flex-wrap gap-x-4 text-sm font-medium empty:hidden">
+              {Object.entries(settings?.["social"] ?? {})
+                .filter(([, value]) => typeof value === "string" && /^https:\/\//.test(value))
+                .map(([name, url]) => (
+                  <a key={name} href={String(url)} target="_blank" rel="noreferrer" className="mt-3 capitalize">
+                    {name}
+                  </a>
+                ))}
+            </div>
+          </div>
+          <nav aria-label="Company" className="footer-links">
+            <h2>Company</h2>
             <Link to="/about">Our approach</Link>
-            <Link to="/services">Solar solutions</Link>
             <Link to="/projects">Projects</Link>
-            <Link to="/blog">Insights</Link>
             <Link to="/gallery">Gallery</Link>
-          </div>
+            <Link to="/blog">Insights</Link>
+          </nav>
+          <nav aria-label="Solar solutions" className="footer-links">
+            <h2>Solar solutions</h2>
+            <Link to="/solutions/residential">Residential</Link>
+            <Link to="/solutions/commercial">Commercial</Link>
+            <Link to="/solutions/industrial">Industrial</Link>
+            <Link to="/services">All services</Link>
+          </nav>
+          <nav aria-label="Plan your project" className="footer-links col-span-2 md:col-span-1">
+            <h2>Plan your project</h2>
+            <Link to="/calculator"><Calculator size={17} />Estimate savings</Link>
+            <Link to="/contact"><MessageCircle size={17} />Contact us</Link>
+          </nav>
         </div>
-        <div>
-          <p className="footer-label">Take the next step</p>
-          <div className="mt-3 grid gap-2 text-xs text-primary-foreground/80">
-            <Link to="/calculator">Estimate your solar potential</Link>
-            <Link to="/contact">Request a conversation</Link>
-            {Object.entries(settings?.["social"] ?? {})
-              .filter(([, value]) => typeof value === "string" && /^https:\/\//.test(value))
-              .map(([name, url]) => (
-                <a
-                  key={name}
-                  href={String(url)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="capitalize"
-                >
-                  {name}
-                </a>
-              ))}
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-brand-ink/15 py-5 text-xs">
+          <span>© {new Date().getFullYear()} Sanmitra Solar</span>
+          <button
+            type="button"
+            className="flex items-center gap-2 py-2 font-semibold"
+            onClick={() => window.scrollTo({ top: 0 })}
+          >
+            Back to top <ArrowUp size={15} />
+          </button>
         </div>
-      </div>
-      <div className="site-wrap footer-bottom flex flex-col gap-2 border-t border-primary-foreground/15 py-3 text-xs text-primary-foreground/55 sm:flex-row sm:items-center sm:justify-between">
-        <span>© {new Date().getFullYear()} Sanmitra Solar</span>
-        <span>Thoughtfully designed for a brighter energy future.</span>
       </div>
     </footer>
   );
@@ -1387,7 +1392,7 @@ export function CalculatorPage() {
               min="1"
               max="100000000"
               step="500"
-              value={bill}
+              value={bill || ""}
               onChange={(e) => setBill(Number(e.target.value))}
             />
           </div>

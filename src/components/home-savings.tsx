@@ -28,7 +28,7 @@ export function HomeSavings() {
                 inputMode="numeric"
                 min={1}
                 max={1000000}
-                value={monthlyUnits}
+                value={monthlyUnits || ""}
                 onChange={(e) => setMonthlyUnits(Number(e.target.value))}
               />
             </div>
@@ -43,7 +43,7 @@ export function HomeSavings() {
                   type="number"
                   min={1}
                   max={100000000}
-                  value={bill}
+                  value={bill || ""}
                   onChange={(e) => setBill(Number(e.target.value))}
                 />
               </div>

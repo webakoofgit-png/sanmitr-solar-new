@@ -714,8 +714,7 @@
   font-weight: 500;
   padding-block: 8px;
 }
-.nav-link:hover,
-.footer-label {
+.nav-link:hover {
   color: var(--brand-orange);
 }
 .nav-quote {
@@ -738,17 +737,41 @@
   font-size: 15px;
 }
 .site-footer {
-  background: var(--brand-night);
-  color: var(--primary-foreground);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
 }
-.footer-label {
-  font-size: 11px;
+.footer-logo {
+  width: 238px;
+  max-width: none;
+  margin-inline: -41px;
+  height: 78px;
+  object-fit: cover;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 14px;
+}
+.footer-links h2 {
+  margin-bottom: 12px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 7px;
+}
+.footer-links svg,
+.site-footer a:hover,
+.site-footer button:hover {
+  color: var(--brand-teal);
 }
 .site-footer a:hover {
-  color: var(--brand-orange);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .eyebrow {
   display: flex;
@@ -2213,21 +2236,4 @@ body {
 /* Adjacent sections on the same surface share one gap, rather than doubling it. */
 main > section.site-wrap + section.site-wrap {
   padding-top: 0;
-}
-@media (max-width: 640px) {
-  .footer-main {
-    grid-template-columns: 1fr 1fr;
-    gap: 22px 18px;
-  }
-  .footer-main > div:first-child {
-    grid-column: 1 / -1;
-    max-width: none;
-  }
-  .footer-main > div:first-child p {
-    max-width: 300px;
-  }
-  .footer-bottom {
-    font-size: 10px;
-    line-height: 1.6;
-  }
 }
