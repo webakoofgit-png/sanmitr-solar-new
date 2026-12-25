@@ -10,10 +10,14 @@ import {
   ArrowRight,
   ArrowUp,
   Calculator,
+  House,
+  UtilityPole,
   Check,
   MessageCircle,
   ChevronDown,
   Menu,
+  Pause,
+  Play,
   Sun,
   X,
 } from "lucide-react";
@@ -149,7 +153,9 @@ export function SiteFooter() {
               <img
                 src={logo}
                 alt="Sanmitra Solar"
-                className={logo === defaultLogo ? "footer-logo" : "max-h-20 max-w-48 object-contain"}
+                className={
+                  logo === defaultLogo ? "footer-logo" : "max-h-20 max-w-48 object-contain"
+                }
               />
             </Link>
             <p className="mt-4 max-w-68 text-sm leading-6">
@@ -159,7 +165,13 @@ export function SiteFooter() {
               {Object.entries(settings?.["social"] ?? {})
                 .filter(([, value]) => typeof value === "string" && /^https:\/\//.test(value))
                 .map(([name, url]) => (
-                  <a key={name} href={String(url)} target="_blank" rel="noreferrer" className="mt-3 capitalize">
+                  <a
+                    key={name}
+                    href={String(url)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 capitalize"
+                  >
                     {name}
                   </a>
                 ))}
@@ -181,8 +193,14 @@ export function SiteFooter() {
           </nav>
           <nav aria-label="Plan your project" className="footer-links col-span-2 md:col-span-1">
             <h2>Plan your project</h2>
-            <Link to="/calculator"><Calculator size={17} />Estimate savings</Link>
-            <Link to="/contact"><MessageCircle size={17} />Contact us</Link>
+            <Link to="/calculator">
+              <Calculator size={17} />
+              Estimate savings
+            </Link>
+            <Link to="/contact">
+              <MessageCircle size={17} />
+              Contact us
+            </Link>
           </nav>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-brand-ink/15 py-5 text-xs">
@@ -578,21 +596,18 @@ function EnergyStory() {
     <section className="energy-band overflow-hidden py-12 md:py-20">
       <div className="site-wrap grid items-center gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
         <div className="max-w-lg">
-          <p className="eyebrow">Your energy, made visible</p>
-          <h2 className="section-heading mt-4">Watch solar power move through your home.</h2>
-          <p className="mt-5 leading-7 text-muted-foreground">
-            Follow an illustrative live energy flow from the roof to your appliances and the grid.
-            Actual generation changes with your system, property and weather.
-          </p>
-          <ol className="energy-explainer mt-8 grid gap-4">
-            {[
-              ["01", "Panels generate electricity in daylight"],
-              ["02", "Your home uses solar power first"],
-              ["03", "Surplus energy can flow to the grid"],
-            ].map(([num, text]) => (
-              <li key={num} className="flex items-center gap-4">
-                <span>{num}</span>
-                <span className="text-sm leading-6 text-foreground/80">{text}</span>
+          <p className="eyebrow">Home energy flow</p>
+          <h2 className="section-heading mt-4">Where does your solar power go?</h2>
+          <ol className="energy-explainer">
+            {energyRoutes.map(({ name, icon: Icon, title, description }) => (
+              <li key={name} className={`energy-route-${name}`}>
+                <span>
+                  <Icon size={21} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
               </li>
             ))}
           </ol>
@@ -603,19 +618,67 @@ function EnergyStory() {
   );
 }
 
+const energyRoutes = [
+  {
+    name: "solar",
+    icon: Sun,
+    title: "Sunlight becomes electricity",
+    description:
+      "Your panels generate electricity. The inverter converts it into power your home can use.",
+    label: "Solar output",
+    power: "4.8",
+    path: "M388 105 V207",
+    arrows: 4,
+    seconds: 1.6,
+  },
+  {
+    name: "home",
+    icon: House,
+    title: "Your home uses it first",
+    description:
+      "Appliances running during the day draw solar power first, reducing what you buy from the grid.",
+    label: "Home use",
+    power: "3.6",
+    path: "M406 230 H555",
+    arrows: 5,
+    seconds: 1.9,
+  },
+  {
+    name: "grid",
+    icon: UtilityPole,
+    title: "Surplus power can go to the grid",
+    description:
+      "With net metering, your meter records any surplus electricity sent back to the grid.",
+    label: "Grid export",
+    power: "1.2",
+    path: "M370 230 H302 V309 Q302 322 289 322 H71 Q58 322 58 309 V168",
+    arrows: 14,
+    seconds: 6,
+  },
+];
+
 function EnergyDiagram() {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [paused, setPaused] = useState(false);
   return (
-    <div className="energy-monitor" aria-label="Illustrative live solar energy dashboard">
+    <div
+      className="energy-monitor"
+      data-paused={paused}
+      data-selected={selected}
+      aria-label="Illustrative solar energy dashboard"
+    >
       <div className="energy-monitor-head">
-        <div>
-          <span className="energy-status">
-            <i /> SYSTEM ONLINE
-          </span>
-          <h3>Home energy flow</h3>
-        </div>
+        <h3>Power distribution</h3>
         <div className="energy-weather">
-          <Sun size={21} aria-hidden="true" />
-          <span>Clear daylight</span>
+          <Sun size={17} aria-hidden="true" />
+          <span>Daylight example</span>
+          <button
+            type="button"
+            aria-label={paused ? "Resume energy flow" : "Pause energy flow"}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? <Play size={16} /> : <Pause size={16} />}
+          </button>
         </div>
       </div>
 
@@ -623,7 +686,7 @@ function EnergyDiagram() {
         className="energy-home-diagram"
         viewBox="0 0 680 390"
         role="img"
-        aria-label="Professional architectural illustration of a home with rooftop solar panels"
+        aria-label="Solar panels send 4.8 kW to the inverter. The home uses 3.6 kW and the meter records 1.2 kW exported to the grid."
       >
         <defs>
           <linearGradient id="energy-sky" x1="0" y1="0" x2="0" y2="1">
@@ -632,87 +695,120 @@ function EnergyDiagram() {
           </linearGradient>
         </defs>
 
-        <rect width="680" height="410" rx="24" fill="url(#energy-sky)" />
-        <circle cx="585" cy="56" r="34" fill="#f9a800" opacity=".14" />
-        <circle cx="585" cy="56" r="18" fill="#f9a800" />
-        <ellipse cx="365" cy="307" rx="248" ry="28" fill="#8ca2ab" opacity=".16" />
+        <rect width="680" height="390" rx="24" fill="url(#energy-sky)" />
+        <circle cx="607" cy="40" r="34" fill="#f9a800" opacity=".14" />
+        <circle cx="607" cy="40" r="18" fill="#f9a800" />
+        <ellipse cx="384" cy="306" rx="275" ry="12" fill="#8ca2ab" opacity=".16" />
 
         <image
-          href="/lumen/energy-home-professional.png"
-          x="80"
-          y="43"
-          width="545"
-          height="307"
+          href="/lumen/solar-bungalow.webp"
+          x="110"
+          y="22"
+          width="550"
+          height="309"
           preserveAspectRatio="xMidYMid meet"
         />
 
-        <g className="energy-circuit" aria-hidden="true">
-          <path d="M410 135 C421 172 437 214 444 244" className="energy-circuit-underlay" />
-          <path d="M444 244 C488 251 541 263 590 275" className="energy-circuit-underlay" />
+        <g aria-hidden="true">
+          <g fill="none" stroke="#526d80" strokeLinecap="round">
+            <path d="M58 134V328" strokeWidth="8" />
+            <path d="M24 147H92 M33 166H83 M32 147L58 169L84 147" strokeWidth="4" />
+            <path d="M29 139V147 M87 139V147 M38 158V166 M78 158V166" strokeWidth="5" />
+          </g>
+          {energyRoutes.map(({ name, path, arrows, seconds }) => (
+            <g
+              key={name}
+              className={`energy-route energy-route-${name}`}
+              data-dimmed={selected !== null && selected !== name}
+            >
+              <path d={path} className="energy-wire" />
+              <path d={path} pathLength="1" className="energy-current" />
+              <mask
+                id={`arrows-${name}`}
+                maskUnits="userSpaceOnUse"
+                x="0"
+                y="0"
+                width="680"
+                height="390"
+              >
+                <path d={path} pathLength="1" className="energy-reveal" />
+              </mask>
+              <g mask={`url(#arrows-${name})`}>
+                {Array.from({ length: arrows }, (_, index) => (
+                  <path
+                    key={index}
+                    className="energy-arrow"
+                    d="M-3 -4L2 0L-3 4"
+                    style={{
+                      offsetPath: `path("${path}")`,
+                      animationDuration: `${seconds}s`,
+                      animationDelay: `${(-seconds * index) / arrows}s`,
+                    }}
+                  />
+                ))}
+              </g>
+            </g>
+          ))}
+          <circle cx="388" cy="105" r="6" fill="#008be5" stroke="white" strokeWidth="2" />
+          <circle cx="555" cy="230" r="6" fill="#00ae67" stroke="white" strokeWidth="2" />
+          <g fill="white" stroke="#334c5c" strokeWidth="2">
+            <rect x="370" y="207" width="36" height="46" rx="7" />
+            <rect x="287" y="212" width="30" height="36" rx="4" />
+          </g>
+          <rect x="374" y="235" width="28" height="13" rx="3" fill="#163347" />
+          <circle cx="388" cy="241" r="3" fill="#43e6a2" />
+          <rect x="292" y="218" width="20" height="10" rx="1" fill="#94b8a3" />
+          <path d="M294 236H311" stroke="#506879" strokeWidth="4" strokeDasharray="3 2" />
           <path
-            d="M444 244 L444 302 C355 321 246 326 135 318"
-            className="energy-circuit-underlay"
+            d="M388 99V52 M555 237V337 M402 207L418 193 M302 212V194"
+            stroke="#496477"
+            strokeWidth="1.5"
+            strokeDasharray="4 4"
           />
-
-          <path d="M410 135 C421 172 437 214 444 244" className="energy-circuit-line" />
-          <path d="M444 244 C488 251 541 263 590 275" className="energy-circuit-line" />
-          <path d="M444 244 L444 302 C355 321 246 326 135 318" className="energy-circuit-line" />
-
-          <path
-            d="M410 135 C421 172 437 214 444 244 C488 251 541 263 590 275"
-            className="energy-circuit-pulse energy-circuit-pulse-home"
-            pathLength="1"
-          />
-          <path
-            d="M444 244 L444 302 C355 321 246 326 135 318"
-            className="energy-circuit-pulse energy-circuit-pulse-grid"
-            pathLength="1"
-          />
-
-          <path d="M410 135V38" className="energy-leader" />
-          <path d="M135 318V365" className="energy-leader" />
-          <path d="M590 275V365" className="energy-leader" />
-          <text x="374" y="18" className="energy-route-kicker">
-            SOLAR
-          </text>
-          <text x="374" y="34" className="energy-route-value">
-            4.8 kW
-          </text>
-          <text x="38" y="384" className="energy-route-kicker">
-            GRID EXPORT
-          </text>
-          <text x="38" y="401" className="energy-route-value">
-            1.2 kW
-          </text>
-          <text x="554" y="384" className="energy-route-kicker">
-            HOME
-          </text>
-          <text x="554" y="401" className="energy-route-value">
-            3.6 kW
-          </text>
+          <g className="energy-labels">
+            {[
+              { label: "Panels", x: 388, y: 35, width: 96 },
+              { label: "Grid", x: 58, y: 108, width: 74 },
+              { label: "Home", x: 555, y: 354, width: 88 },
+              { label: "Inverter", x: 453, y: 181, width: 108 },
+              { label: "Meter", x: 302, y: 178, width: 88 },
+            ].map(({ label, x, y, width }) => (
+              <g key={label} transform={`translate(${x} ${y})`}>
+                <rect x={-width / 2} y="-16" width={width} height="32" rx="16" />
+                <text y="6">{label}</text>
+              </g>
+            ))}
+          </g>
         </g>
       </svg>
 
-      <div className="energy-metrics">
-        <div>
-          <span>Today’s generation</span>
-          <strong>
-            22.4 <small>kWh</small>
-          </strong>
-        </div>
-        <div>
-          <span>Estimated bill offset</span>
-          <strong>
-            80<small>%</small>
-          </strong>
-        </div>
-        <div className="energy-bars" aria-hidden="true">
-          {[42, 58, 70, 86, 74, 62, 48].map((height, index) => (
-            <i key={index} style={{ height: `${height}%` }} />
-          ))}
-        </div>
+      <div className="energy-metrics" role="group" aria-label="Highlight a power route">
+        {energyRoutes.map(({ name, label, power }) => (
+          <button
+            type="button"
+            key={name}
+            className={`energy-route-${name}`}
+            aria-pressed={selected === name}
+            onClick={() => setSelected(selected === name ? null : name)}
+          >
+            <span>{label}</span>
+            <strong>
+              {power} <small>kW</small>
+            </strong>
+          </button>
+        ))}
       </div>
-      <p className="energy-disclaimer">Illustrative live view — not actual system telemetry.</p>
+      <p className="energy-hint" aria-live="polite">
+        {selected ? "Select again to show all paths." : "Select a reading to trace its path."}
+      </p>
+      <div className="energy-summary">
+        <span>
+          Daily generation <b>22.4 kWh</b>
+        </span>
+        <span>
+          Estimated bill offset <b>80%</b>
+        </span>
+      </div>
     </div>
   );
 }
