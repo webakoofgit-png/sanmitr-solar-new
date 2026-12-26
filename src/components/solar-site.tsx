@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  ArrowUpRight,
   Calculator,
   House,
   UtilityPole,
@@ -19,6 +20,7 @@ import {
   Pause,
   Play,
   Sun,
+  UserRound,
   X,
 } from "lucide-react";
 import { z } from "zod";
@@ -226,6 +228,122 @@ function PageFrame({ children, inverse = false }: { children: ReactNode; inverse
       <SiteFooter />
       <ContactActions />
     </>
+  );
+}
+
+const homeServices = [
+  {
+    title: "EPC",
+    description:
+      "We manage engineering, procurement and construction for solar and wind projects, from design to commissioning.",
+    options: [
+      {
+        label: "Solar EPC",
+        caption: "Solar",
+        image: "solar",
+        alt: "Solar panels on an industrial rooftop",
+      },
+      {
+        label: "Wind EPC",
+        caption: "Wind",
+        image: "wind",
+        alt: "Wind turbines on a green hillside",
+      },
+    ],
+  },
+  {
+    title: "AMC",
+    description: "Annual maintenance contracts cover routine inspections and servicing.",
+    options: [
+      {
+        label: "AMC maintenance",
+        caption: "Maintenance",
+        image: "maintenance",
+        alt: "Technician inspecting solar panels",
+      },
+    ],
+  },
+  {
+    title: "Battery inverters",
+    description: "Keep essential appliances running during outages with battery backup.",
+    options: [
+      {
+        label: "Battery inverter",
+        caption: "Power backup",
+        image: "inverter",
+        alt: "Wall-mounted inverter and backup battery",
+      },
+    ],
+  },
+];
+
+function HomeServices() {
+  return (
+    <section
+      id="services"
+      aria-labelledby="services-title"
+      className="site-wrap py-14 min-[641px]:max-w-[calc(100%-10rem)] md:py-20"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 id="services-title" className="section-heading">
+          Our services<span className="heading-highlight">.</span>
+        </h2>
+        <Link
+          to="/contact"
+          className="inline-flex items-center gap-3 border-b border-brand-teal pb-1 text-sm font-semibold text-brand-teal hover:text-foreground"
+        >
+          Get in touch <ArrowUpRight size={17} />
+        </Link>
+      </div>
+      <div className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 min-[70rem]:grid-cols-4 md:mt-11">
+        {homeServices.map(({ title, description, options }, index) => (
+          <article key={title} className={options.length > 1 ? "sm:col-span-2" : ""}>
+            <div
+              className={`grid overflow-hidden rounded-xl ${options.length > 1 ? "grid-cols-2 gap-0.5" : ""}`}
+            >
+              {options.map(({ label, caption, image, alt }) => (
+                <Link
+                  key={label}
+                  to={{
+                    pathname: "/contact",
+                    search: new URLSearchParams({ service: label }).toString(),
+                  }}
+                  aria-label={`Enquire about ${label}`}
+                  className="group relative isolate flex h-56 items-end overflow-hidden bg-primary p-3 text-white focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-brand-orange sm:h-64 sm:p-4 min-[70rem]:h-[clamp(260px,22vw,330px)]"
+                >
+                  <img
+                    src={`/services/${image}.jpg`}
+                    alt={alt}
+                    loading="lazy"
+                    className="absolute inset-0 -z-20 size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                  />
+                  <span className="absolute inset-0 -z-10 bg-linear-to-t from-brand-night/95 via-brand-night/0 via-50% to-transparent" />
+                  <span className="flex w-full items-center justify-between gap-1 font-display text-lg font-semibold sm:text-lg">
+                    {caption}
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full border border-white/60 transition-colors group-hover:border-white group-hover:bg-white group-hover:text-foreground sm:size-9">
+                      <ArrowUpRight size={18} />
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+            <div className="mt-5 flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="text-xs font-semibold tracking-widest text-brand-teal"
+              >
+                0{index + 1}
+              </span>
+              <span className="h-5 w-px bg-border" />
+              <h3 className="font-display text-2xl font-semibold tracking-tight">{title}</h3>
+            </div>
+            <p className="mt-2 max-w-lg text-[15px] leading-6 text-muted-foreground">
+              {description}
+            </p>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -476,6 +594,7 @@ export function HomePage() {
       <HomeSavings />
       <CompanyFigures />
       <EnergyStory />
+      <HomeServices />
       <InstallationProcess />
 
       <section className="site-wrap grid gap-10 py-12 md:grid-cols-[0.75fr_1.25fr] md:gap-16 md:py-16">
@@ -874,6 +993,58 @@ export function ContentHero({
   );
 }
 
+const teamMembers = [
+  { name: "Team member 01", role: "", photo: "" },
+  { name: "Team member 02", role: "", photo: "" },
+  { name: "Team member 03", role: "", photo: "" },
+];
+
+function TeamSection() {
+  return (
+    <section
+      aria-labelledby="team-title"
+      className="site-wrap border-b border-border py-12 min-[641px]:max-w-[calc(100%-10rem)] md:py-16"
+    >
+      <p className="eyebrow">
+        <span />
+        Sanmitra Solar
+      </p>
+      <h2 id="team-title" className="section-heading mt-4">
+        Meet the team<span className="heading-highlight">.</span>
+      </h2>
+      <ul className="mt-8 grid gap-8 md:mt-10 md:grid-cols-3 md:gap-5 lg:gap-8">
+        {teamMembers.map(({ name, role, photo }) => (
+          <li key={name}>
+            <div className="relative grid aspect-[5/4] place-items-center overflow-hidden rounded-xl bg-brand-surface md:aspect-square">
+              {photo ? (
+                <img
+                  src={photo}
+                  alt={name}
+                  loading="lazy"
+                  className="absolute inset-0 size-full object-cover object-top"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="grid size-full place-items-center bg-linear-to-br from-brand-teal/5 to-brand-teal/20"
+                >
+                  <div className="grid aspect-square w-2/5 place-items-center rounded-full bg-white/70">
+                    <UserRound className="size-3/5 text-brand-teal" strokeWidth={1.2} />
+                  </div>
+                </div>
+              )}
+            </div>
+            <h3 className="mt-5 font-display text-xl font-semibold tracking-tight lg:text-2xl">
+              {name}
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">{role || "Profile coming soon"}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function AboutPage() {
   return (
     <PageFrame>
@@ -939,6 +1110,7 @@ export function AboutPage() {
           </div>
         </div>
       </section>
+      <TeamSection />
       <section className="site-wrap grid gap-10 py-10 md:grid-cols-[0.8fr_1.2fr] md:py-16">
         <div>
           <p className="eyebrow">The journey</p>
@@ -1958,6 +2130,9 @@ export function ContactPage({
                   <option>Residential solar</option>
                   <option>Commercial solar</option>
                   <option>Industrial solar</option>
+                  {homeServices.flatMap(({ options }) =>
+                    options.map(({ label }) => <option key={label}>{label}</option>),
+                  )}
                   <option>Maintenance or service</option>
                   <option>Something else</option>
                 </select>
