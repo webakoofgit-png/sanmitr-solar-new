@@ -503,6 +503,8 @@
 }
 .solar-compare-sides img {
   width: min(18vw, 32svh);
+  height: auto;
+  align-self: flex-end;
   filter: drop-shadow(0 6px 10px #14202f30);
 }
 /* Offset the transparent left margin in the high-bill artwork. */
@@ -563,7 +565,12 @@
   }
   .solar-compare-hero .lumen-content h1 {
     max-width: 560px;
-    font-size: clamp(32px, 9.2vw, 52px);
+    margin-top: clamp(96px, 15svh, 128px);
+    font-size: clamp(28px, min(9.2vw, 5.4svh), 52px);
+  }
+  .solar-compare-hero .lumen-toggle {
+    backdrop-filter: none;
+    background: rgba(30, 42, 39, 0.86);
   }
   .solar-compare-hero .lumen-toggle b {
     font-size: 17px;
@@ -726,7 +733,7 @@
   border-bottom: 1px solid var(--border);
 }
 .site-header.is-inverse:not(.is-scrolled) {
-  color: color-mix(in srgb, #1b2736 calc((1 - var(--lumen-k, 1)) * 100%), #eef1f6);
+  color: #1b2736;
   background: transparent;
   border-color: oklch(1 0 0 / 20%);
 }

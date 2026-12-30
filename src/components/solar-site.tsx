@@ -90,7 +90,13 @@ export function SiteHeader({ inverse = false }: { inverse?: boolean }) {
           aria-label="Sanmitra Solar home"
           className="group inline-flex items-center gap-2.5"
         >
-          <img src={logo} alt="Sanmitra Solar" className="max-h-24 max-w-72 object-contain" />
+          <img
+            src={logo}
+            width={172}
+            height={96}
+            alt="Sanmitra Solar"
+            className="max-h-24 max-w-72 object-contain"
+          />
         </Link>
         <nav aria-label="Main navigation" className="hidden items-center gap-8 lg:flex">
           {navItems.map((item) => (
@@ -682,6 +688,13 @@ function SolutionPanel({
     <Link to={to} className="solution-panel group">
       <img
         src={image}
+        srcSet={
+          image === homeSolar
+            ? "/home-solar-640.webp 640w, " + image + " 1280w"
+            : "/rooftop-640.webp 640w, " + image + " 1280w"
+        }
+        sizes="(max-width: 680px) 92vw, 42vw"
+        fetchPriority="low"
         alt=""
         width={1536}
         height={1024}
@@ -770,12 +783,22 @@ const energyRoutes = [
 ];
 
 function EnergyDiagram() {
+  const monitor = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setVisible(!!entry?.isIntersecting), {
+      rootMargin: "200px 0px",
+    });
+    if (monitor.current) observer.observe(monitor.current);
+    return () => observer.disconnect();
+  }, []);
   const [selected, setSelected] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   return (
     <div
       className="energy-monitor"
-      data-paused={paused}
+      ref={monitor}
+      data-paused={paused || !visible}
       data-selected={selected}
       aria-label="Illustrative solar energy dashboard"
     >
@@ -812,14 +835,16 @@ function EnergyDiagram() {
         <circle cx="607" cy="40" r="18" fill="#f9a800" />
         <ellipse cx="384" cy="306" rx="275" ry="12" fill="#8ca2ab" opacity=".16" />
 
-        <image
-          href="/lumen/bungalow-small.webp"
-          x="110"
-          y="22"
-          width="550"
-          height="309"
-          preserveAspectRatio="xMidYMid meet"
-        />
+        {visible && (
+          <image
+            href="/lumen/bungalow-small.webp"
+            x="110"
+            y="22"
+            width="550"
+            height="309"
+            preserveAspectRatio="xMidYMid meet"
+          />
+        )}
 
         <g aria-hidden="true">
           <g fill="none" stroke="#526d80" strokeLinecap="round">

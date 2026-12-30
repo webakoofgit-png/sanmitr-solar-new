@@ -39,7 +39,20 @@ test("hero controls and mobile navigation work", async ({ page, isMobile }) => {
   await page.locator('html[data-hydrated="true"]').waitFor();
   const withSolar = page.getByRole("button", { name: /^With Solar /i });
   const withoutSolar = page.getByRole("button", { name: /^Without Solar /i });
+  const primary = page.locator(".solar-compare-images img").first();
+  if (isMobile) {
+    await expect
+      .poll(() => primary.evaluate((img: HTMLImageElement) => img.currentSrc))
+      .toContain("before-portrait.avif");
+    const requested = await page.evaluate(() =>
+      performance.getEntriesByType("resource").map((item) => item.name),
+    );
+    expect(requested.some((url) => /home-before-|after-portrait|bungalow-small/.test(url))).toBe(
+      false,
+    );
+  }
   await withSolar.click();
+  await expect(page.locator(".solar-compare-images img").last()).toHaveClass(/is-active/);
   await expect(withSolar).toHaveAttribute("aria-pressed", "true");
   await withoutSolar.click();
   await expect(withoutSolar).toHaveAttribute("aria-pressed", "true");

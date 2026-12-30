@@ -9,6 +9,9 @@ export function AboutSolarStory() {
         <div className="photo-curtain" data-photo-reveal>
           <img
             src={rooftopSolar}
+            srcSet={"/rooftop-640.webp 640w, " + rooftopSolar + " 1280w"}
+            sizes="(max-width: 680px) 92vw, 48vw"
+            fetchPriority="low"
             alt="Illustrative rooftop solar installation surrounded by an open landscape"
             width={1536}
             height={1024}

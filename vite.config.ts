@@ -6,16 +6,17 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isSsrBuild }) => {
   const siteUrl = new URL(
     loadEnv(mode, process.cwd())["VITE_SITE_URL"] || "https://sanmitrasolar.com",
   ).origin;
 
   return {
+    build: { copyPublicDir: !isSsrBuild },
     plugins: [
       react(),
       tailwindcss(),
-      {
+      !isSsrBuild && {
         name: "site-url",
         enforce: "post",
         writeBundle(options) {
@@ -39,12 +40,7 @@ export default defineConfig(({ mode }) => {
                 /(rel="canonical" href="|property="og:url" content=")[^"]*/g,
                 "$1" + siteUrl + path,
               );
-            const extra =
-              path === "/404"
-                ? '<meta name="robots" content="noindex">'
-                : path === "/"
-                  ? '<link rel="preload" as="image" fetchpriority="high" imagesrcset="/lumen/home-before-960.webp 960w, /lumen/home-before-1680.webp 1680w" imagesizes="100vw"><link rel="preload" as="image" href="/lumen/before-cutout.webp" fetchpriority="high">'
-                  : "";
+            const extra = path === "/404" ? '<meta name="robots" content="noindex">' : "";
             writeFileSync(file, page.replace("</head>", extra + "</head>"));
           }
         },

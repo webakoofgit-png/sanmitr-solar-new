@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowDownRight } from "lucide-react";
 
@@ -7,48 +7,61 @@ export function LumenRoofHero() {
   const [loadAfter, setLoadAfter] = useState(false);
   const [afterReady, setAfterReady] = useState(false);
 
-  useEffect(() => {
-    document.documentElement.style.setProperty("--lumen-k", "0");
-    document.documentElement.style.setProperty("--lumen-dip", "0");
-    return () => {
-      document.documentElement.style.removeProperty("--lumen-k");
-      document.documentElement.style.removeProperty("--lumen-dip");
-    };
-  }, []);
-
   return (
     <section
       className="lumen-hero solar-compare-hero"
       aria-label="Compare a home with and without solar"
     >
       <div className="solar-compare-images" aria-hidden="true">
-        <img
-          src="/lumen/home-before-1680.webp"
-          srcSet="/lumen/home-before-960.webp 960w, /lumen/home-before-1680.webp 1680w"
-          sizes="100vw"
-          fetchPriority="high"
-          alt=""
-          className={withSolar && afterReady ? "" : "is-active"}
-          width={1680}
-          height={945}
-        />
-        {loadAfter && (
+        <picture>
+          <source
+            media="(max-width: 700px) and (max-aspect-ratio: 5/7)"
+            type="image/avif"
+            srcSet="/lumen/before-portrait.avif"
+          />
           <img
-            src="/lumen/home-after-1680.webp"
-            srcSet="/lumen/home-after-960.webp 960w, /lumen/home-after-1680.webp 1680w"
+            src="/lumen/home-before-1680.webp"
+            srcSet="/lumen/home-before-960.webp 960w, /lumen/home-before-1680.webp 1680w"
             sizes="100vw"
-            onLoad={() => setAfterReady(true)}
+            fetchPriority="high"
             alt=""
-            className={withSolar && afterReady ? "is-active" : ""}
+            className={withSolar && afterReady ? "" : "is-active"}
             width={1680}
             height={945}
           />
+        </picture>
+        {loadAfter && (
+          <picture>
+            <source
+              media="(max-width: 700px) and (max-aspect-ratio: 5/7)"
+              type="image/avif"
+              srcSet="/lumen/after-portrait.avif"
+            />
+            <img
+              src="/lumen/home-after-1680.webp"
+              srcSet="/lumen/home-after-960.webp 960w, /lumen/home-after-1680.webp 1680w"
+              sizes="100vw"
+              onLoad={() => setAfterReady(true)}
+              alt=""
+              className={withSolar && afterReady ? "is-active" : ""}
+              width={1680}
+              height={945}
+            />
+          </picture>
         )}
       </div>
 
       <div className="solar-compare-sides" aria-hidden="true">
         <img
           key={withSolar ? "with" : "without"}
+          width={500}
+          height={withSolar ? 457 : 500}
+          sizes="(max-width: 820px) 26vw, 18vw"
+          srcSet={
+            withSolar
+              ? "/lumen/after-small.webp 280w, /lumen/after-cutout.webp 500w"
+              : "/lumen/before-small.webp 280w, /lumen/before-cutout.webp 500w"
+          }
           fetchPriority="high"
           src={withSolar ? "/lumen/after-cutout.webp" : "/lumen/before-cutout.webp"}
           className={withSolar ? "ml-auto" : "without-solar-cutout"}
