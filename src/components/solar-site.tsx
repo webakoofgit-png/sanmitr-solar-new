@@ -686,21 +686,28 @@ function SolutionPanel({
 }) {
   return (
     <Link to={to} className="solution-panel group">
-      <img
-        src={image}
-        srcSet={
-          image === homeSolar
-            ? "/home-solar-640.webp 640w, " + image + " 1280w"
-            : "/rooftop-640.webp 640w, " + image + " 1280w"
-        }
-        sizes="(max-width: 680px) 92vw, 42vw"
-        fetchPriority="low"
-        alt=""
-        width={1536}
-        height={1024}
-        loading="lazy"
-        className="solution-image"
-      />
+      <picture>
+        <source
+          media="(max-width: 640px)"
+          type="image/avif"
+          srcSet={image === homeSolar ? "/home-solar-900.avif" : "/rooftop-900.avif"}
+        />
+        <img
+          src={image}
+          srcSet={
+            image === homeSolar
+              ? "/home-solar-640.webp 640w, " + image + " 1280w"
+              : "/rooftop-640.webp 640w, " + image + " 1280w"
+          }
+          sizes="(max-width: 680px) 92vw, 42vw"
+          fetchPriority="low"
+          alt=""
+          width={1536}
+          height={1024}
+          loading="lazy"
+          className="solution-image"
+        />
+      </picture>
       <div className="solution-overlay" />
       <div className="solution-copy">
         <div className="flex items-center justify-between text-xs font-medium text-primary-foreground/75">

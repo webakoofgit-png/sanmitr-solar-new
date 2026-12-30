@@ -7,16 +7,19 @@ export function AboutSolarStory() {
     <section id="possibilities" className="about-solar-story site-wrap">
       <div className="about-solar-photo" data-enter="left">
         <div className="photo-curtain" data-photo-reveal>
-          <img
-            src={rooftopSolar}
-            srcSet={"/rooftop-640.webp 640w, " + rooftopSolar + " 1280w"}
-            sizes="(max-width: 680px) 92vw, 48vw"
-            fetchPriority="low"
-            alt="Illustrative rooftop solar installation surrounded by an open landscape"
-            width={1536}
-            height={1024}
-            loading="lazy"
-          />
+          <picture>
+            <source media="(max-width: 640px)" type="image/avif" srcSet="/rooftop-900.avif" />
+            <img
+              src={rooftopSolar}
+              srcSet={"/rooftop-640.webp 640w, " + rooftopSolar + " 1280w"}
+              sizes="(max-width: 680px) 92vw, 48vw"
+              fetchPriority="low"
+              alt="Illustrative rooftop solar installation surrounded by an open landscape"
+              width={1536}
+              height={1024}
+              loading="lazy"
+            />
+          </picture>
         </div>
         <div className="about-photo-caption">
           <span>THE SPACE ABOVE YOU.</span>

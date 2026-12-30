@@ -44,6 +44,14 @@ test("hero controls and mobile navigation work", async ({ page, isMobile }) => {
     await expect
       .poll(() => primary.evaluate((img: HTMLImageElement) => img.currentSrc))
       .toContain("before-portrait.avif");
+    await expect
+      .poll(() =>
+        page
+          .locator(".photo-curtain img")
+          .first()
+          .evaluate((img: HTMLImageElement) => img.currentSrc),
+      )
+      .toContain("rooftop-900.avif");
     const requested = await page.evaluate(() =>
       performance.getEntriesByType("resource").map((item) => item.name),
     );
