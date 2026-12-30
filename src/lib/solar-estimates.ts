@@ -7,8 +7,8 @@ export const SOLAR_ASSUMPTIONS = {
 } as const;
 
 // Inclusive upper limits. The supplied 300-unit example belongs to the 3 kW band.
-const limits = [100, 200, 300, 450, 600, 700, 800];
-const roofs = [
+export const usageLimits = [100, 200, 300, 450, 600, 700, 800] as const;
+export const roofRanges = [
   [70, 80],
   [130, 150],
   [200, 230],
@@ -21,6 +21,11 @@ const roofs = [
   [570, 610],
 ] as const;
 
+export const maxMonthlyUnits = usageLimits[usageLimits.length - 1]!;
+export function roofCapacity(area: number) {
+  return roofRanges.filter(([minimum]) => area >= minimum).length;
+}
+
 export function estimateSolarSavings(
   monthlyBillInr: number,
   tariffInrPerKwh: number = SOLAR_ASSUMPTIONS.tariff,
@@ -29,15 +34,12 @@ export function estimateSolarSavings(
   if (!Number.isFinite(monthlyBillInr) || monthlyBillInr <= 0) return null;
   if (!Number.isFinite(tariffInrPerKwh) || tariffInrPerKwh <= 0) return null;
   const monthlyUnits = monthlyBillInr / tariffInrPerKwh;
-  const band = limits.findIndex((limit) => monthlyUnits <= limit);
-  // Continue in 100-unit increments above the supplied table.
-  const requestedKw = band < 0 ? Math.ceil(monthlyUnits / 100) - 1 : band + 1;
-  const systemSizeKw =
-    area > 0 && area < 610
-      ? Math.min(requestedKw, roofs.filter(([min]) => min <= area).length)
-      : requestedKw;
-  if (!systemSizeKw) return null;
-  const roof = roofs[systemSizeKw - 1];
+  if (!Number.isFinite(area) || area < 0) return null;
+  const requestedKw = usageLimits.findIndex((limit) => monthlyUnits <= limit) + 1;
+  if (!requestedKw) return null;
+  const systemSizeKw = area > 0 ? Math.min(requestedKw, roofCapacity(area)) : requestedKw;
+  const roof = roofRanges[systemSizeKw - 1];
+  if (!roof) return null;
   const monthlyGenerationKwh = systemSizeKw * SOLAR_ASSUMPTIONS.monthlyKwhPerKw;
   const annualSavingsInr =
     Math.min(
@@ -49,8 +51,8 @@ export function estimateSolarSavings(
     systemSizeKw,
     monthlyGenerationKwh,
     annualSavingsInr,
-    roofLabel: roof ? `${roof[0]}–${roof[1]} sq ft` : "Site review",
-    provisional: band < 0 || systemSizeKw >= 5,
+    roofLabel: `${roof[0]}–${roof[1]} sq ft`,
+    provisional: systemSizeKw >= 5,
     roofLimited: systemSizeKw < requestedKw,
     estimatedPaybackYears:
       (systemSizeKw * SOLAR_ASSUMPTIONS.estimatedInstalledCostPerKw) / annualSavingsInr,

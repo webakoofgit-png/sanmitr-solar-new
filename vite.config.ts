@@ -5,10 +5,7 @@ import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ mode }) => {
   const siteUrl = new URL(
-    loadEnv(mode, process.cwd())["VITE_SITE_URL"] ||
-      (process.env["VERCEL_PROJECT_PRODUCTION_URL"]
-        ? "https://" + process.env["VERCEL_PROJECT_PRODUCTION_URL"]
-        : "https://sanmitra-sunshine-hub.lovable.app"),
+    loadEnv(mode, process.cwd())["VITE_SITE_URL"] || "https://sanmitrasolar.com",
   ).origin;
 
   return {

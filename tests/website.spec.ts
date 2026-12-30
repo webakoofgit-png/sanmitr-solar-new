@@ -55,12 +55,12 @@ test("hero controls and mobile navigation work", async ({ page, isMobile }) => {
 test("calculator roof limit and quote handoff preserve requirements", async ({ page }) => {
   await page.goto("/calculator");
   await page.locator('html[data-hydrated="true"]').waitFor();
-  await page.getByLabel("Monthly electricity bill", { exact: false }).first().fill("10000");
+  await page.getByLabel("Monthly electricity bill", { exact: false }).first().fill("6000");
   await page.getByLabel("Usable rooftop area").fill("100");
   await page.getByLabel("Location", { exact: false }).fill("Pune");
   await expect(page.locator(".estimate-panel")).toContainText("1.0");
   await page.getByRole("link", { name: "Get a personalized assessment" }).click();
-  await expect(page.getByLabel("Monthly electricity bill")).toHaveValue("10000");
+  await expect(page.getByLabel("Monthly electricity bill")).toHaveValue("6000");
   await expect(page.getByLabel("What would you like to discuss?")).toContainText("Pune");
   await expect(page.getByLabel("What would you like to discuss?")).toContainText(
     '"systemSizeKw":1',
@@ -203,11 +203,33 @@ test("homepage solar savings and personalized estimate agree", async ({ page }) 
   for (const value of ["3 kW", "300 kWh", "360 kWh", "₹23,040"]) {
     await expect(panel).toContainText(value);
   }
-  await section.getByRole("button", { name: "300–400", exact: true }).click();
-  await expect(section.getByRole("slider")).toHaveValue("400");
+  await section.getByRole("button", { name: "300–450", exact: true }).click();
+  await expect(section.getByRole("slider")).toHaveValue("450");
   await section.getByRole("button", { name: "Monthly electricity bill" }).click();
-  await expect(section.locator("#home-usage")).toHaveValue("3200");
+  await expect(section.locator("#home-usage")).toHaveValue("3600");
   await section.getByRole("link", { name: "Personalize my estimate" }).click();
-  await expect(page.locator("#monthly-bill")).toHaveValue("3200");
+  await expect(page.locator("#monthly-bill")).toHaveValue("3600");
   await expect(page.locator(".estimate-panel")).toContainText("480");
+});
+
+test("roof guide, usage limits and primary domain", async ({ page }) => {
+  await page.goto("/calculator?bill=2400");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://sanmitrasolar.com/calculator",
+  );
+  const panel = page.locator(".estimate-panel");
+  await expect(panel).toContainText("200–230 sq ft");
+  await expect(panel).toContainText("360");
+  await page.getByText("Roof area and monthly generation by system size").click();
+  await expect(page.locator(".calculator-controls tbody tr")).toHaveCount(10);
+  await expect(page.locator(".calculator-controls tbody tr").last()).toContainText("570–610");
+  await page.locator("#rooftop-area").fill("65");
+  await expect(panel).toContainText("Below 70 sq ft");
+  await page.locator("#monthly-bill").fill("50000");
+  for (const area of ["609", "610", "611"]) {
+    await page.locator("#rooftop-area").fill(area);
+    await expect(panel).toContainText("Above 800 units");
+    await expect(panel).not.toContainText("62.0");
+  }
 });

@@ -1,3 +1,4 @@
+import { RoofGuide } from "./roof-guide";
 import { CONTACT_EMAIL, SOCIAL_LINKS } from "@/lib/social-links";
 import { AboutSolarStory } from "./about-solar-story";
 import { HomeSavings } from "./home-savings";
@@ -48,7 +49,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { estimateSolarSavings, SOLAR_ASSUMPTIONS } from "@/lib/solar-estimates";
+import { estimateSolarSavings, maxMonthlyUnits, SOLAR_ASSUMPTIONS } from "@/lib/solar-estimates";
 import { homeSolar } from "@/lib/solar-images";
 import defaultLogo from "@/assets/logo.png";
 import rooftopSolar from "@/assets/solar-rooftop-editorial.jpg";
@@ -1621,8 +1622,19 @@ export function CalculatorPage() {
   const [property, setProperty] = useState("Home");
   const [area, setArea] = useState(0);
   const [location, setLocation] = useState("");
+  const sliderMax = maxMonthlyUnits * (tariff > 0 ? tariff : SOLAR_ASSUMPTIONS.tariff);
   const actual = estimateSolarSavings(bill, tariff, area);
   const size = actual?.systemSizeKw ?? 0;
+  const reviewReason =
+    bill <= 0 || tariff <= 0
+      ? "Enter a positive bill and tariff."
+      : area < 0
+        ? "Enter a positive roof area or leave it blank."
+        : area > 0 && area < 70
+          ? "Below 70 sq ft, request a site assessment."
+          : bill / tariff > maxMonthlyUnits
+            ? "Above 800 units per month, request a site assessment for sizing."
+            : null;
   return (
     <PageFrame>
       <ContentHero
@@ -1650,16 +1662,16 @@ export function CalculatorPage() {
           <input
             className="range-input"
             type="range"
-            min="1000"
-            max="50000"
-            step="500"
-            value={Math.min(Math.max(bill, 1000), 50000)}
+            min="0"
+            max={sliderMax}
+            step="any"
+            value={Math.min(Math.max(bill, 0), sliderMax)}
             aria-label="Monthly electricity bill range"
             onChange={(e) => setBill(Number(e.target.value))}
           />
           <div className="range-hints">
-            <span>₹1,000</span>
-            <span>₹50,000+</span>
+            <span>₹0</span>
+            <span>₹{sliderMax.toLocaleString("en-IN")}</span>
           </div>
           <label className="field-label mt-9" htmlFor="property-type">
             Property type
@@ -1700,14 +1712,15 @@ export function CalculatorPage() {
                   type="number"
                   min="0"
                   max="1000000"
-                  step="50"
-                  value={area}
+                  step="1"
+                  value={area || ""}
                   onChange={(e) => setArea(Number(e.target.value))}
                 />
                 <span>sq ft</span>
               </div>
             </>
           }
+          <RoofGuide area={area} />
           <label className="field-label mt-7" htmlFor="solar-location">
             Location <span>(optional)</span>
           </label>
@@ -1734,61 +1747,70 @@ export function CalculatorPage() {
           </div>
           <p className="mt-9 text-sm text-primary-foreground/65">Estimated system size</p>
           <p className="mt-2 font-display text-5xl font-semibold text-primary-foreground">
-            {Number.isFinite(size) ? size.toFixed(1) : "—"}
-            <span className="ml-2 text-lg font-medium">kW</span>
+            {actual ? size.toFixed(1) : "—"}
+            {actual && <span className="ml-2 text-lg font-medium">kW</span>}
           </p>
-          <div
-            className="savings-chart"
-            role="img"
-            aria-label={`Illustrative annual cost before solar ${bill * 12} rupees and after solar ${Math.max(0, bill * 12 - (actual?.annualSavingsInr ?? 0))} rupees`}
-          >
-            <div style={{ height: "100%" }} />
-            <div
-              style={{
-                height: `${Math.max(1, 100 * (1 - (actual?.annualSavingsInr ?? 0) / (bill * 12 || 1)))}%`,
-              }}
-            />
-          </div>
-          <p className="mt-2 text-[10px] text-white/60">
-            Annual electricity spend: before / after estimated solar offset
+          <p className="mt-3 text-sm text-white/80" aria-live="polite">
+            {actual ? "Roof area needed: " + actual.roofLabel + "." : reviewReason}
+            {actual?.roofLimited && " The available roof area limits this estimate."}
+            {actual?.provisional && " Confirm sizing with a site survey."}
           </p>
-          <div className="estimate-divider" />
-          <div className="estimate-result">
-            <div>
-              <span>Monthly energy generation</span>
-              <strong>
-                {Number.isFinite(actual?.monthlyGenerationKwh)
-                  ? Math.round(actual?.monthlyGenerationKwh ?? 0).toLocaleString("en-IN")
-                  : "—"}{" "}
-                <small>kWh</small>
-              </strong>
-            </div>
-            <div>
-              <span>Potential annual savings</span>
-              <strong>
-                ₹
-                {Number.isFinite(actual?.annualSavingsInr)
-                  ? Math.round(actual?.annualSavingsInr ?? 0).toLocaleString("en-IN")
-                  : "—"}
-              </strong>
-            </div>
-            <div>
-              <span>Illustrative payback</span>
-              <strong>
-                {Number.isFinite(actual?.estimatedPaybackYears)
-                  ? `${actual?.estimatedPaybackYears.toFixed(1)} years`
-                  : "—"}
-              </strong>
-            </div>
-            <div>
-              <span>Estimated annual CO₂ avoided</span>
-              <strong>
-                {Number.isFinite(actual?.annualCarbonReductionKg)
-                  ? `${Math.round(actual?.annualCarbonReductionKg ?? 0).toLocaleString("en-IN")} kg`
-                  : "—"}
-              </strong>
-            </div>
-          </div>
+          {actual && (
+            <>
+              <div
+                className="savings-chart"
+                role="img"
+                aria-label={`Illustrative annual cost before solar ${bill * 12} rupees and after solar ${Math.max(0, bill * 12 - (actual?.annualSavingsInr ?? 0))} rupees`}
+              >
+                <div style={{ height: "100%" }} />
+                <div
+                  style={{
+                    height: `${Math.max(1, 100 * (1 - (actual?.annualSavingsInr ?? 0) / (bill * 12 || 1)))}%`,
+                  }}
+                />
+              </div>
+              <p className="mt-2 text-[10px] text-white/60">
+                Annual electricity spend: before / after estimated solar offset
+              </p>
+              <div className="estimate-divider" />
+              <div className="estimate-result">
+                <div>
+                  <span>Monthly energy generation</span>
+                  <strong>
+                    {Number.isFinite(actual?.monthlyGenerationKwh)
+                      ? Math.round(actual?.monthlyGenerationKwh ?? 0).toLocaleString("en-IN")
+                      : "—"}{" "}
+                    <small>kWh</small>
+                  </strong>
+                </div>
+                <div>
+                  <span>Potential annual savings</span>
+                  <strong>
+                    ₹
+                    {Number.isFinite(actual?.annualSavingsInr)
+                      ? Math.round(actual?.annualSavingsInr ?? 0).toLocaleString("en-IN")
+                      : "—"}
+                  </strong>
+                </div>
+                <div>
+                  <span>Illustrative payback</span>
+                  <strong>
+                    {Number.isFinite(actual?.estimatedPaybackYears)
+                      ? `${actual?.estimatedPaybackYears.toFixed(1)} years`
+                      : "—"}
+                  </strong>
+                </div>
+                <div>
+                  <span>Estimated annual CO₂ avoided</span>
+                  <strong>
+                    {Number.isFinite(actual?.annualCarbonReductionKg)
+                      ? `${Math.round(actual?.annualCarbonReductionKg ?? 0).toLocaleString("en-IN")} kg`
+                      : "—"}
+                  </strong>
+                </div>
+              </div>
+            </>
+          )}
           <Button
             asChild
             className="mt-7 w-full rounded-sm bg-brand-orange text-brand-ink hover:bg-brand-orange/90"
@@ -1808,9 +1830,11 @@ export function CalculatorPage() {
                     location,
                     area,
                     tariff,
-                    systemSizeKw: size,
+                    systemSizeKw: actual?.systemSizeKw,
+                    roofRequired: actual?.roofLabel,
+                    reviewReason: reviewReason ?? undefined,
                     monthlyGenerationKwh: actual?.monthlyGenerationKwh,
-                    annualSavingsInr: actual?.annualSavingsInr,
+                    annualSavingsInr: actual ? Math.round(actual.annualSavingsInr) : undefined,
                   }),
                 }).toString(),
               }}
@@ -1873,7 +1897,7 @@ const contactSchema = z.object({
     .max(254, "Email must be 254 characters or fewer."),
   phone: z.string().trim().max(30, "Phone number must be 30 characters or fewer."),
   service_interest: z.string().max(80),
-  monthly_bill: z.number().int().min(0).max(100_000_000).nullable(),
+  monthly_bill: z.number().min(0).max(100_000_000).nullable(),
   message: z
     .string()
     .trim()
@@ -2091,6 +2115,7 @@ export function ContactPage({
             </label>
             <input
               id="contact-bill"
+              step="any"
               name="monthly_bill_inr"
               className="form-control"
               type="number"

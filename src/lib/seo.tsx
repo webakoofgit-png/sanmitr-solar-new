@@ -1,7 +1,7 @@
 import { useLayoutEffect } from "react";
 import { useLocation } from "react-router";
 
-const siteUrl = import.meta.env["VITE_SITE_URL"] ?? "https://sanmitra-sunshine-hub.lovable.app";
+const siteUrl = import.meta.env["VITE_SITE_URL"] ?? "https://sanmitrasolar.com";
 
 export function PageMetadata({ title, description }: { title: string; description: string }) {
   const { pathname } = useLocation();

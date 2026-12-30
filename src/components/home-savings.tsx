@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
-import { estimateSolarSavings, SOLAR_ASSUMPTIONS } from "@/lib/solar-estimates";
+import {
+  estimateSolarSavings,
+  maxMonthlyUnits,
+  usageLimits,
+  SOLAR_ASSUMPTIONS,
+} from "@/lib/solar-estimates";
 
 const format = (value: number) => value.toLocaleString("en-IN");
 const tariff = SOLAR_ASSUMPTIONS.tariff;
@@ -12,7 +17,7 @@ export function HomeSavings() {
   const amount = Number(input);
   const bill = byBill ? amount : amount * tariff;
   const estimate = bill <= 100000000 ? estimateSolarSavings(bill) : null;
-  const max = byBill ? 50000 : 1000;
+  const max = byBill ? maxMonthlyUnits * tariff : maxMonthlyUnits;
   const label = byBill ? "Monthly electricity bill" : "Monthly units consumed";
 
   function switchMode(next: boolean) {
@@ -66,33 +71,36 @@ export function HomeSavings() {
             className="range-input"
             min={0}
             max={max}
-            step={byBill ? 100 : 1}
+            step={1}
             value={Math.max(0, Math.min(max, amount))}
             onChange={(e) => setInput(e.target.value)}
           />
           <div className="range-hints">
             <span>0</span>
-            <span>{byBill ? "₹50,000" : "1,000 kWh"}</span>
+            <span>{byBill ? "₹" + format(max) : format(max) + " kWh"}</span>
           </div>
           <div
             className="bill-presets"
             role="group"
             aria-label={byBill ? "Common bills" : "Monthly use in kWh"}
           >
-            {(byBill
-              ? [1000, 3000, 5000, 10000, 20000]
-              : Array.from({ length: 10 }, (_, i) => (i + 1) * 100)
-            ).map((end) => (
-              <button
-                key={end}
-                type="button"
-                className="rounded-md"
-                aria-pressed={byBill ? amount === end : amount > end - 100 && amount <= end}
-                onClick={() => setInput(String(end))}
-              >
-                {byBill ? "₹" + format(end) : `${end - 100}–${format(end)}`}
-              </button>
-            ))}
+            {(byBill ? usageLimits.map((limit) => limit * tariff) : usageLimits).map(
+              (end, index) => (
+                <button
+                  key={end}
+                  type="button"
+                  className="rounded-md"
+                  aria-pressed={
+                    byBill
+                      ? amount === end
+                      : amount > (usageLimits[index - 1] ?? 0) && amount <= end
+                  }
+                  onClick={() => setInput(String(end))}
+                >
+                  {byBill ? "₹" + format(end) : `${usageLimits[index - 1] ?? 0}–${format(end)}`}
+                </button>
+              ),
+            )}
           </div>
           <p className="text-xs leading-5 text-muted-foreground">
             {byBill
@@ -110,7 +118,8 @@ export function HomeSavings() {
             <div className="estimate-divider" />
             <div className="estimate-result">
               {[
-                ["Monthly consumption", estimate && format(estimate.monthlyUnits) + " kWh"],
+                ["Monthly consumption", bill > 0 ? format(bill / tariff) + " kWh" : null],
+                ["Roof area needed", estimate?.roofLabel ?? null],
                 ["Monthly generation", estimate && format(estimate.monthlyGenerationKwh) + " kWh"],
                 [
                   "Potential annual savings",
@@ -125,7 +134,9 @@ export function HomeSavings() {
             </div>
             {!estimate && (
               <p className="mt-4 text-sm">
-                Enter a positive amount up to {byBill ? "₹10,00,00,000" : "1,25,00,000 kWh"}.
+                {amount > max
+                  ? "Above 800 units per month, request a site assessment for sizing."
+                  : "Enter a positive monthly amount."}
               </p>
             )}
             {estimate?.provisional && (
@@ -139,7 +150,7 @@ export function HomeSavings() {
             month and up to 80% bill savings. Actual output varies by site.
           </p>
           <Link
-            to={estimate ? `/calculator?bill=${bill}` : "/calculator"}
+            to={bill > 0 && bill <= 100000000 ? `/calculator?bill=${bill}` : "/calculator"}
             className="admin-save !bg-brand-orange !text-brand-ink"
           >
             Personalize my estimate <ArrowRight size={16} />
