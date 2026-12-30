@@ -347,19 +347,13 @@ function HomeServices() {
   );
 }
 
+const enquiryEndpoint = "https://formsubmit.co/sanmitrasolar0206@gmail.com";
+
 export function HomePage() {
-  const { data: settings } = useSiteSettings();
   const solutionsRef = useRef<HTMLElement>(null);
   const hasOpenedSolutionsEnquiry = useRef(false);
   const [solutionsEnquiryOpen, setSolutionsEnquiryOpen] = useState(false);
-  const [popupName, setPopupName] = useState("");
-  const [popupEmail, setPopupEmail] = useState("");
-  const [popupPhone, setPopupPhone] = useState("");
-  const [popupMessage, setPopupMessage] = useState("");
-  const [popupError, setPopupError] = useState("");
-  const [popupSubmitting, setPopupSubmitting] = useState(false);
-  const [popupSubmitted, setPopupSubmitted] = useState(false);
-
+  const [popupError, setPopupError] = useState<{ field: string; message: string } | null>(null);
   useEffect(() => {
     const section = solutionsRef.current;
     if (!section) return;
@@ -378,57 +372,37 @@ export function HomePage() {
     return () => observer.disconnect();
   }, []);
 
-  async function submitSolutionsEnquiry(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPopupError("");
-
-    const name = popupName.trim();
-    const email = popupEmail.trim();
-    const phone = popupPhone.trim();
-    const message = popupMessage.trim();
-    if (!name) return setPopupError("Please enter your name.");
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setPopupError("Enter a valid email address.");
-    if (!message) return setPopupError("Please share what you’d like to discuss.");
-
-    const publicContact = settings?.["contact"];
-    const configuredNumber = String(publicContact?.["whatsapp"] ?? "").replace(/\D/g, "");
-    const whatsappNumber = /^[1-9]\d{9,14}$/.test(configuredNumber) ? configuredNumber : "";
-    const contactEmail = String(publicContact?.["email"] ?? "");
-    const details = [
-      "Sanmitra Solar enquiry",
-      "Name: " + name,
-      "Email: " + email,
-      "Phone: " + (phone || "Not supplied"),
-      "",
-      message,
-    ].join("\n");
-
-    setPopupSubmitting(true);
-    try {
-      if (whatsappNumber) {
-        window.open(
-          `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(details)}`,
-          "_blank",
-          "noopener,noreferrer",
-        );
-      } else if (contactEmail) {
-        window.location.href = `mailto:${contactEmail}?subject=${encodeURIComponent(
-          `Solar enquiry from ${name}`,
-        )}&body=${encodeURIComponent(details)}`;
-      } else {
-        const url = URL.createObjectURL(new Blob([details], { type: "text/plain;charset=utf-8" }));
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "sanmitra-solar-enquiry.txt";
-        link.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-      setPopupSubmitted(true);
-    } catch {
-      setPopupError("Your enquiry could not be prepared. Please try again.");
-    } finally {
-      setPopupSubmitting(false);
+  function submitSolutionsEnquiry(event: FormEvent<HTMLFormElement>) {
+    const form = event.currentTarget;
+    const units = form.elements.namedItem("monthlyUnits") as HTMLInputElement;
+    const result = popupSchema.safeParse({
+      ...Object.fromEntries(new FormData(form)),
+      monthlyUnits: units.validity.valid,
+    });
+    const issue = result.error?.issues[0];
+    if (issue) {
+      event.preventDefault();
+      const field = String(issue.path[0]);
+      setPopupError({ field, message: issue.message });
+      (form.elements.namedItem(field) as HTMLElement).focus();
     }
+  }
+
+  function validationProps(field: string) {
+    if (popupError?.field !== field) return {};
+    return {
+      "aria-invalid": true,
+      "aria-describedby": "popup-error",
+      onInput: () => setPopupError(null),
+    };
+  }
+
+  function fieldError(field: string) {
+    return popupError?.field === field && (
+      <p id="popup-error" className="mt-1 text-sm text-destructive" role="alert">
+        {popupError.message}
+      </p>
+    );
   }
 
   return (
@@ -492,101 +466,113 @@ export function HomePage() {
       <Dialog open={solutionsEnquiryOpen} onOpenChange={setSolutionsEnquiryOpen}>
         <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-md border-0 bg-[#f4f9fc] p-0">
           <div className="px-7 py-8 sm:px-9">
-            {popupSubmitted ? (
-              <div className="py-8 text-center" role="status">
-                <span className="success-icon mx-auto">
-                  <Check size={19} />
-                </span>
-                <DialogTitle className="mt-5 font-display text-3xl">
-                  Thank you, {popupName}.
-                </DialogTitle>
-                <DialogDescription className="mt-3 leading-6">
-                  Your enquiry is ready. Complete sending it in the application that opened.
-                </DialogDescription>
+            <DialogHeader>
+              <DialogTitle className="text-left font-display text-2xl leading-tight">
+                Let’s talk solar.
+              </DialogTitle>
+              <DialogDescription className="text-left text-base leading-6">
+                Share a few details and we’ll help you explore the next step.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className="mt-7 space-y-5"
+              action={enquiryEndpoint}
+              method="post"
+              encType="multipart/form-data"
+              onSubmit={submitSolutionsEnquiry}
+              noValidate
+            >
+              <input type="hidden" name="_subject" value="Sanmitra Solar | Homepage enquiry" />
+              <div>
+                <label className="field-label" htmlFor="popup-name">
+                  Your name
+                </label>
+                <input
+                  id="popup-name"
+                  name="name"
+                  className="form-control mt-2"
+                  autoComplete="name"
+                  {...validationProps("name")}
+                  maxLength={100}
+                  required
+                />
+                {fieldError("name")}
               </div>
-            ) : (
-              <>
-                <DialogHeader>
-                  <DialogTitle className="text-left font-display text-2xl leading-tight">
-                    Let’s talk solar.
-                  </DialogTitle>
-                  <DialogDescription className="text-left text-base leading-6">
-                    Share a few details and we’ll help you explore the next step.
-                  </DialogDescription>
-                </DialogHeader>
-                <form className="mt-7 space-y-5" onSubmit={submitSolutionsEnquiry} noValidate>
-                  <div>
-                    <label className="field-label" htmlFor="popup-name">
-                      Your name
-                    </label>
-                    <input
-                      id="popup-name"
-                      className="form-control mt-2"
-                      autoComplete="name"
-                      value={popupName}
-                      onChange={(event) => setPopupName(event.target.value)}
-                      maxLength={100}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="field-label" htmlFor="popup-email">
-                      Email address
-                    </label>
-                    <input
-                      id="popup-email"
-                      className="form-control mt-2"
-                      type="email"
-                      autoComplete="email"
-                      value={popupEmail}
-                      onChange={(event) => setPopupEmail(event.target.value)}
-                      maxLength={254}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="field-label" htmlFor="popup-phone">
-                      Phone <span>(optional)</span>
-                    </label>
-                    <input
-                      id="popup-phone"
-                      className="form-control mt-2"
-                      type="tel"
-                      autoComplete="tel"
-                      value={popupPhone}
-                      onChange={(event) => setPopupPhone(event.target.value)}
-                      maxLength={30}
-                    />
-                  </div>
-                  <div>
-                    <label className="field-label" htmlFor="popup-message">
-                      What would you like to discuss?
-                    </label>
-                    <textarea
-                      id="popup-message"
-                      className="form-control mt-2 min-h-24 resize-y py-3"
-                      value={popupMessage}
-                      onChange={(event) => setPopupMessage(event.target.value)}
-                      maxLength={3000}
-                      required
-                    />
-                  </div>
-                  {popupError && (
-                    <p className="text-sm text-destructive" role="alert">
-                      {popupError}
-                    </p>
-                  )}
-                  <Button
-                    type="submit"
-                    size="lg"
-                    className="w-full rounded-sm"
-                    disabled={popupSubmitting}
-                  >
-                    {popupSubmitting ? "Preparing…" : "Send enquiry"}
-                  </Button>
-                </form>
-              </>
-            )}
+              <div>
+                <label className="field-label" htmlFor="popup-email">
+                  Email address
+                </label>
+                <input
+                  id="popup-email"
+                  name="email"
+                  className="form-control mt-2"
+                  type="email"
+                  autoComplete="email"
+                  {...validationProps("email")}
+                  onBlur={(event) => {
+                    if (popupError && popupError.field !== "email") return;
+                    const result = popupSchema.shape.email.safeParse(event.currentTarget.value);
+                    const issue = result.error?.issues[0];
+                    if (issue) setPopupError({ field: "email", message: issue.message });
+                  }}
+                  maxLength={254}
+                  required
+                />
+                {fieldError("email")}
+              </div>
+              <div>
+                <label className="field-label" htmlFor="popup-whatsapp">
+                  WhatsApp number
+                </label>
+                <input
+                  id="popup-whatsapp"
+                  name="whatsapp"
+                  className="form-control mt-2"
+                  type="tel"
+                  autoComplete="tel"
+                  {...validationProps("whatsapp")}
+                  maxLength={10}
+                />
+                {fieldError("whatsapp")}
+              </div>
+              <div>
+                <label className="field-label" htmlFor="popup-units">
+                  Monthly consumption (kWh) <span>(optional)</span>
+                </label>
+                <input
+                  id="popup-units"
+                  name="monthlyUnits"
+                  {...validationProps("monthlyUnits")}
+                  className="form-control mt-2"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  placeholder="e.g. 350"
+                />
+                {fieldError("monthlyUnits")}
+              </div>
+              <div>
+                <label className="field-label" htmlFor="popup-message">
+                  What would you like to discuss?
+                </label>
+                <textarea
+                  id="popup-message"
+                  name="message"
+                  className="form-control mt-2 min-h-24 resize-y py-3"
+                  {...validationProps("message")}
+                  maxLength={3000}
+                  required
+                />
+                {fieldError("message")}
+              </div>
+              <p className="text-xs leading-5 text-muted-foreground">
+                FormSubmit sends these details to Sanmitra Solar.
+              </p>
+              <Button type="submit" size="lg" className="w-full rounded-sm">
+                Send enquiry
+              </Button>
+            </form>
           </div>
         </DialogContent>
       </Dialog>
@@ -1900,6 +1886,29 @@ const contactSchema = z.object({
     .trim()
     .min(1, "Please share what you’d like to discuss.")
     .max(3000, "Message must be 3,000 characters or fewer."),
+});
+
+const popupSchema = z.object({
+  name: contactSchema.shape.name.regex(/\p{L}/u, "Enter a name containing letters."),
+  email: z
+    .string()
+    .trim()
+    .min(1, "Please enter your email address.")
+    .pipe(contactSchema.shape.email)
+    .refine((email) => {
+      const [local = "", domain] = email.split("@");
+      return (
+        local.length <= 64 &&
+        domain?.split(".").every((part) => part.length <= 63 && !part.endsWith("-"))
+      );
+    }, "Enter a valid email address, such as name@example.com."),
+  whatsapp: z.string().trim().refine((value) => {
+    if (!value) return true;
+    const number = value.replace(/[ -]/g, "");
+    return /^\d{10}$/.test(number) || /^\+[1-9]\d{7,14}$/.test(number);
+  }, "Enter a 10-digit WhatsApp number or include the country code with +."),
+  monthlyUnits: z.boolean().refine((valid) => valid, "Enter 0 kWh or more."),
+  message: contactSchema.shape.message,
 });
 
 export function ContactPage({

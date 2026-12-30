@@ -85,6 +85,56 @@ test("enquiry validates and downloads without database requests", async ({ page 
   await expect(page.getByRole("status")).toContainText("No message has been sent automatically");
   expect(backendRequests).toEqual([]);
 });
+test("FormSubmit enquiry from popup", async ({ page }) => {
+  await page.route("https://formsubmit.co/**", (route) =>
+    route.fulfill({ status: 200, body: "Intercepted" }),
+  );
+  await page.goto("/");
+  await page.getByText("OUR SOLAR SOLUTIONS", { exact: true }).scrollIntoViewIfNeeded();
+  const form = page.locator('[role="dialog"] form');
+  const send = form.getByRole("button", { name: "Send enquiry" });
+  await send.click();
+  await expect(form.getByRole("alert")).toContainText("name");
+  await form.getByLabel("Your name").fill("Browser Test");
+  const email = form.getByLabel("Email address");
+  await send.click();
+  await expect(email).toBeFocused();
+  await expect(form.getByRole("alert")).toContainText("Please enter your email address");
+  for (const address of ["bad@@example.com", "user@example", "user@example-.com"]) {
+    await email.fill(address);
+    await email.blur();
+    await expect(email).toHaveAttribute("aria-invalid", "true");
+    await expect(form.getByRole("alert")).toContainText("valid email address");
+  }
+  await send.click();
+  await expect(email).toBeFocused();
+  await form.getByLabel("Email address", { exact: true }).fill("browser-test@example.com");
+  const whatsapp = form.getByLabel("WhatsApp number");
+  await whatsapp.fill("123abc");
+  await send.click();
+  await expect(whatsapp).toBeFocused();
+  await expect(form.getByRole("alert")).toContainText("WhatsApp");
+  await whatsapp.fill("9876543210");
+  await form.getByLabel("Monthly consumption").fill("-1");
+  await send.click();
+  await expect(form.getByRole("alert")).toContainText("kWh");
+  await form.getByLabel("Monthly consumption").fill("315");
+  await send.click();
+  await expect(form.getByRole("alert")).toContainText("discuss");
+  await form.getByLabel("What would you like to discuss?").fill("Please review my rooftop.");
+  const [request] = await Promise.all([
+    page.waitForRequest("https://formsubmit.co/**", { timeout: 7000 }),
+    send.click(),
+  ]);
+  expect(request.url()).toBe("https://formsubmit.co/sanmitrasolar0206@gmail.com");
+  expect(request.method()).toBe("POST");
+  expect(request.headers()["content-type"]).toContain("multipart/form-data");
+  const body = request.postData();
+  expect(body).toContain("browser-test@example.com");
+  expect(body).toContain("315");
+  expect(body).toContain('name="whatsapp"');
+  expect(body).toContain("9876543210");
+});
 test("project filters and article content work", async ({ page }) => {
   await page.goto("/projects");
   await page.locator('html[data-hydrated="true"]').waitFor();
