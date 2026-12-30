@@ -68,24 +68,24 @@ export function FloatingSocials({
         <Link to="/contact" className="mobile-quote">
           Request a solar assessment <ArrowRight size={17} />
         </Link>
-        <aside className="floating-socials" aria-label="Connect with Sanmitra Solar">
-          {socials.map((item) =>
-            item.href ? (
-              <a
-                key={item.name}
-                className={`social-icon ${item.className}`}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Sanmitra Solar on ${item.name} (opens in a new tab)`}
-              >
-                <span className="social-tooltip">{item.name}</span>
-                {item.icon}
-              </a>
-            ) : null,
-          )}
-        </aside>
       </div>
+      <aside className="floating-socials" aria-label="Connect with Sanmitra Solar">
+        {socials.map((item) =>
+          item.href ? (
+            <a
+              key={item.name}
+              className={`social-icon ${item.className}`}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Sanmitra Solar on ${item.name} (opens in a new tab)`}
+            >
+              <span className="social-tooltip">{item.name}</span>
+              {item.icon}
+            </a>
+          ) : null,
+        )}
+      </aside>
     </>
   );
 }

@@ -1879,12 +1879,18 @@ h1 {
     right: 15px;
     padding: 12px;
   }
+  .solar-compare-hero .lumen-dock {
+    margin-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .solar-compare-hero .lumen-dock p {
+    margin-top: 12px;
+  }
   .mobile-action-bar {
     position: fixed;
     bottom: 0;
     inset-inline: 0;
     z-index: 45;
-    background: var(--card);
+    background: var(--brand-orange);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     box-shadow: 0 -3px 16px oklch(0.15 0.04 244 / 10%);
   }
@@ -1901,7 +1907,7 @@ h1 {
     padding: 12px;
   }
   .site-footer {
-    padding-bottom: calc(122px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px));
   }
   .content-hero-image {
     min-height: 440px;
@@ -2077,11 +2083,7 @@ body {
 }
 @media (max-width: 640px) {
   .floating-socials {
-    position: static;
-    transform: none;
-    flex-direction: row;
-    justify-content: space-evenly;
-    padding: 8px 12px;
+    right: max(12px, env(safe-area-inset-right, 0px));
   }
   .social-icon {
     width: 44px;
@@ -2091,9 +2093,10 @@ body {
   .social-icon:focus-visible {
     transform: none;
   }
-  .social-tooltip {
-    right: auto;
-    bottom: calc(100% + 8px);
+}
+@media (hover: none) {
+  .social-icon:not(:focus-visible) .social-tooltip {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
