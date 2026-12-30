@@ -1,1 +1,1 @@
-export const homeSolar = "/sanmitra-home-solar.jpg";
+export const homeSolar = "/sanmitra-home-solar.webp";

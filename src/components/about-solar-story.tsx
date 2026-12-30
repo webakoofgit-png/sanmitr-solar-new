@@ -1,6 +1,6 @@
 ﻿import { Link } from "react-router";
 import { ArrowRight, Check } from "lucide-react";
-import rooftopSolar from "@/assets/solar-rooftop-editorial.jpg";
+import rooftopSolar from "@/assets/solar-rooftop-editorial.webp";
 
 export function AboutSolarStory() {
   return (

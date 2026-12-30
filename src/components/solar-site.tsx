@@ -51,7 +51,7 @@ import {
 import { estimateSolarSavings, maxMonthlyUnits, SOLAR_ASSUMPTIONS } from "@/lib/solar-estimates";
 import { homeSolar } from "@/lib/solar-images";
 import defaultLogo from "@/assets/logo.webp";
-import rooftopSolar from "@/assets/solar-rooftop-editorial.jpg";
+import rooftopSolar from "@/assets/solar-rooftop-editorial.webp";
 import { LumenRoofHero } from "@/components/lumen-roof-hero";
 
 const navItems = [
@@ -813,7 +813,7 @@ function EnergyDiagram() {
         <ellipse cx="384" cy="306" rx="275" ry="12" fill="#8ca2ab" opacity=".16" />
 
         <image
-          href="/lumen/solar-bungalow.webp"
+          href="/lumen/bungalow-small.webp"
           x="110"
           y="22"
           width="550"
@@ -1074,8 +1074,8 @@ export function PrivacyPage() {
         <h2 className="font-display text-2xl font-semibold">Other services</h2>
         <p>
           Our hosting provider receives technical information such as your IP address and requested
-          page. Your browser may contact Google Fonts to load typefaces. If you open Instagram or
-          WhatsApp, the service you choose handles your activity under its own privacy policy.
+          page. If you open Instagram or WhatsApp, the service you choose handles your activity
+          under its own privacy policy.
         </p>
         <h2 className="font-display text-2xl font-semibold">Contact us</h2>
         <p>
@@ -1884,16 +1884,21 @@ export function CalculatorPage() {
                     : property === "Business"
                       ? "Commercial solar"
                       : "Industrial solar",
-                estimate: JSON.stringify({
-                  location,
-                  area,
-                  tariff,
-                  systemSizeKw: actual?.systemSizeKw,
-                  roofRequired: actual?.roofLabel,
-                  reviewReason: reviewReason ?? undefined,
-                  monthlyGenerationKwh: actual?.monthlyGenerationKwh,
-                  annualSavingsInr: actual ? Math.round(actual.annualSavingsInr) : undefined,
-                }),
+                estimate: [
+                  location.trim() && "Location: " + location.trim(),
+                  area > 0 && "Usable roof: " + area + " sq ft",
+                  tariff > 0 && "Tariff: ₹" + tariff + " per kWh",
+                  actual && "System size: " + actual.systemSizeKw + " kW",
+                  actual && "Roof required: " + actual.roofLabel,
+                  actual &&
+                    "Estimated generation: " + actual.monthlyGenerationKwh + " kWh per month",
+                  actual &&
+                    "Estimated annual savings: ₹" +
+                      Math.round(actual.annualSavingsInr).toLocaleString("en-IN"),
+                  reviewReason,
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
               }}
             >
               Get a personalized assessment <ArrowRight size={15} />
@@ -1967,12 +1972,21 @@ const contactSchema = z.object({
     .string()
     .trim()
     .min(1, "Please enter your name.")
-    .max(100, "Name must be 100 characters or fewer."),
+    .max(100, "Name must be 100 characters or fewer.")
+    .regex(/\p{L}/u, "Enter a name containing letters."),
   email: z
     .string()
     .trim()
+    .min(1, "Please enter your email address.")
     .email("Enter a valid email address.")
-    .max(254, "Email must be 254 characters or fewer."),
+    .max(254, "Email must be 254 characters or fewer.")
+    .refine((email) => {
+      const [local = "", domain] = email.split("@");
+      return (
+        local.length <= 64 &&
+        domain?.split(".").every((part) => part.length <= 63 && !part.endsWith("-"))
+      );
+    }, "Enter a valid email address, such as name@example.com."),
   whatsapp: whatsappSchema,
   service_interest: z.string().max(80),
   monthly_bill: z.number().min(0).max(100_000_000).nullable(),
@@ -1984,19 +1998,8 @@ const contactSchema = z.object({
 });
 
 const popupSchema = z.object({
-  name: contactSchema.shape.name.regex(/\p{L}/u, "Enter a name containing letters."),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Please enter your email address.")
-    .pipe(contactSchema.shape.email)
-    .refine((email) => {
-      const [local = "", domain] = email.split("@");
-      return (
-        local.length <= 64 &&
-        domain?.split(".").every((part) => part.length <= 63 && !part.endsWith("-"))
-      );
-    }, "Enter a valid email address, such as name@example.com."),
+  name: contactSchema.shape.name,
+  email: contactSchema.shape.email,
   whatsapp: whatsappSchema,
   monthlyUnits: z.boolean().refine((valid) => valid, "Enter 0 kWh or more."),
   message: contactSchema.shape.message,
@@ -2020,9 +2023,7 @@ export function ContactPage({
   const [serviceInterest, setServiceInterest] = useState(service ?? "");
   const [monthlyBill, setMonthlyBill] = useState(bill ?? "");
   const [message, setMessage] = useState(
-    estimate
-      ? `I would like a personalized quote. My illustrative calculator requirements: ${estimate}`
-      : "",
+    estimate ? `I would like a personalized quote based on this estimate.\n\n${estimate}` : "",
   );
 
   function submit(event: FormEvent<HTMLFormElement>) {

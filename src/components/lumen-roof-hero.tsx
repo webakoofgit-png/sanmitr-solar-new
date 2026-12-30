@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ArrowDownRight } from "lucide-react";
-import withoutSolarCutout from "@/assets/without-solar-cutout.webp";
-import withSolarCutout from "@/assets/with-solar-cutout.webp";
 
 export function LumenRoofHero() {
   const [withSolar, setWithSolar] = useState(false);
@@ -51,7 +49,8 @@ export function LumenRoofHero() {
       <div className="solar-compare-sides" aria-hidden="true">
         <img
           key={withSolar ? "with" : "without"}
-          src={withSolar ? withSolarCutout : withoutSolarCutout}
+          fetchPriority="high"
+          src={withSolar ? "/lumen/after-cutout.webp" : "/lumen/before-cutout.webp"}
           className={withSolar ? "ml-auto" : "without-solar-cutout"}
           alt=""
         />

@@ -9,7 +9,7 @@ import {
   type SolarProject,
 } from "@/lib/site-content";
 import { homeSolar } from "@/lib/solar-images";
-import rooftopSolar from "@/assets/solar-rooftop-editorial.jpg";
+import rooftopSolar from "@/assets/solar-rooftop-editorial.webp";
 
 export function usePublished<T extends keyof SiteContentMap>(table: T) {
   return {

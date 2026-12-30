@@ -64,7 +64,7 @@ test("calculator roof limit and quote handoff preserve requirements", async ({ p
   await expect(page.getByLabel("Monthly electricity bill")).toHaveValue("6000");
   await expect(page.getByLabel("What would you like to discuss?")).toContainText("Pune");
   await expect(page.getByLabel("What would you like to discuss?")).toContainText(
-    '"systemSizeKw":1',
+    "System size: 1 kW",
   );
 });
 test("contact links and enquiry delivery", async ({ page }) => {

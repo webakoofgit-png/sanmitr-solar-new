@@ -1,5 +1,5 @@
 import { homeSolar } from "@/lib/solar-images";
-import rooftopSolar from "@/assets/solar-rooftop-editorial.jpg";
+import rooftopSolar from "@/assets/solar-rooftop-editorial.webp";
 export const starterArticles = [
   {
     id: "guide-roof",

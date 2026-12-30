@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
               path === "/404"
                 ? '<meta name="robots" content="noindex">'
                 : path === "/"
-                  ? '<link rel="preload" as="image" fetchpriority="high" imagesrcset="/lumen/home-before-960.webp 960w, /lumen/home-before-1680.webp 1680w" imagesizes="100vw">'
+                  ? '<link rel="preload" as="image" fetchpriority="high" imagesrcset="/lumen/home-before-960.webp 960w, /lumen/home-before-1680.webp 1680w" imagesizes="100vw"><link rel="preload" as="image" href="/lumen/before-cutout.webp" fetchpriority="high">'
                   : "";
             writeFileSync(file, page.replace("</head>", extra + "</head>"));
           }
