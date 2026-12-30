@@ -1,5 +1,6 @@
+import { pageInfo } from "./lib/page-info";
 import type { ComponentType } from "react";
-import { useParams, useSearchParams, type RouteObject } from "react-router";
+import { Navigate, useLocation, useParams, useSearchParams, type RouteObject } from "react-router";
 import { AppLayout, NotFoundPage } from "./app";
 import {
   AboutPage,
@@ -11,17 +12,14 @@ import {
   HomePage,
   ProjectDetailPage,
   ProjectsPage,
+  PrivacyPage,
   ServiceDetailPage,
   ServicesPage,
 } from "@/components/solar-site";
 import { PageMetadata } from "@/lib/seo";
 
-function contentRoute(
-  path: string,
-  Page: ComponentType,
-  title: string,
-  description: string,
-): RouteObject {
+function contentRoute(path: string, Page: ComponentType): RouteObject {
+  const { title, description } = pageInfo[path === "*" ? "/404" : path]!;
   return {
     path,
     element: (
@@ -35,11 +33,20 @@ function contentRoute(
 
 function DetailRoute({ Page }: { Page: ComponentType<{ slug: string }> }) {
   const { slug = "" } = useParams();
-  const title = slug.replaceAll("-", " ");
+  const { pathname } = useLocation();
+  const metadata = pageInfo[pathname.replace(/\/$/, "")];
+  if (!metadata)
+    return (
+      <>
+        <PageMetadata {...pageInfo["/404"]!} />
+        <NotFoundPage />
+      </>
+    );
+  const { title, description } = metadata;
 
   return (
     <>
-      <PageMetadata title={title} description={`Explore ${title} with Sanmitra Solar.`} />
+      <PageMetadata title={title} description={description} />
       <Page slug={slug} />
     </>
   );
@@ -47,72 +54,39 @@ function DetailRoute({ Page }: { Page: ComponentType<{ slug: string }> }) {
 
 function ContactRoute() {
   const [search] = useSearchParams();
+  const { state } = useLocation();
   return (
     <ContactPage
-      service={search.get("service") ?? undefined}
-      bill={search.get("bill") ?? undefined}
-      estimate={search.get("estimate")?.slice(0, 1000)}
+      service={state?.service ?? search.get("service") ?? undefined}
+      bill={state?.bill}
+      estimate={state?.estimate}
     />
   );
+}
+
+function ServiceAlias() {
+  const { slug } = useParams();
+  return <Navigate replace to={"/solutions/" + encodeURIComponent(slug ?? "")} />;
 }
 
 export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     children: [
-      contentRoute(
-        "/",
-        HomePage,
-        "Rooftop solar planning for homes and businesses",
-        "Estimate your solar potential and explore a practical, property-specific approach to rooftop solar.",
-      ),
-      contentRoute(
-        "/about",
-        AboutPage,
-        "Our story",
-        "A thoughtful approach to solar energy, shaped around your property.",
-      ),
-      contentRoute(
-        "/services",
-        ServicesPage,
-        "Solar solutions",
-        "Explore solar pathways for residential, commercial and industrial properties.",
-      ),
-      { path: "/services/:slug", element: <DetailRoute Page={ServiceDetailPage} /> },
+      contentRoute("/", HomePage),
+      contentRoute("/about", AboutPage),
+      contentRoute("/services", ServicesPage),
+      { path: "/services/:slug", element: <ServiceAlias /> },
       { path: "/solutions/:slug", element: <DetailRoute Page={ServiceDetailPage} /> },
-      contentRoute(
-        "/projects",
-        ProjectsPage,
-        "Solar planning examples",
-        "Explore clearly labelled residential, commercial and industrial rooftop solar concepts.",
-      ),
+      contentRoute("/projects", ProjectsPage),
       { path: "/projects/:slug", element: <DetailRoute Page={ProjectDetailPage} /> },
-      contentRoute(
-        "/gallery",
-        GalleryPage,
-        "Solar gallery",
-        "Explore rooftop solar photography and installation ideas.",
-      ),
-      contentRoute(
-        "/blog",
-        BlogPage,
-        "Solar insights",
-        "Practical guidance to help you prepare for a considered solar decision.",
-      ),
+      contentRoute("/gallery", GalleryPage),
+      contentRoute("/blog", BlogPage),
       { path: "/blog/:slug", element: <DetailRoute Page={BlogPostPage} /> },
-      contentRoute(
-        "/calculator",
-        CalculatorPage,
-        "Solar savings calculator",
-        "Estimate system size, generation, annual savings and environmental impact using transparent assumptions.",
-      ),
-      contentRoute(
-        "/contact",
-        ContactRoute,
-        "Request a solar assessment",
-        "Tell Sanmitra Solar about your property and energy needs.",
-      ),
-      contentRoute("*", NotFoundPage, "Page not found", "This page could not be found."),
+      contentRoute("/calculator", CalculatorPage),
+      contentRoute("/contact", ContactRoute),
+      contentRoute("/privacy", PrivacyPage),
+      contentRoute("*", NotFoundPage),
     ],
   },
 ];

@@ -37,12 +37,12 @@ test("public routes render unique titles with no horizontal overflow", async ({ 
 test("hero controls and mobile navigation work", async ({ page, isMobile }) => {
   await page.goto("/");
   await page.locator('html[data-hydrated="true"]').waitFor();
-  const night = page.getByRole("button", { name: /Night/ });
-  const morning = page.getByRole("button", { name: /Morning/ });
-  await night.click();
-  await expect(night).toHaveAttribute("aria-pressed", "true");
-  await morning.click();
-  await expect(morning).toHaveAttribute("aria-pressed", "true");
+  const withSolar = page.getByRole("button", { name: /^With Solar /i });
+  const withoutSolar = page.getByRole("button", { name: /^Without Solar /i });
+  await withSolar.click();
+  await expect(withSolar).toHaveAttribute("aria-pressed", "true");
+  await withoutSolar.click();
+  await expect(withoutSolar).toHaveAttribute("aria-pressed", "true");
   if (isMobile) {
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await page
@@ -60,6 +60,7 @@ test("calculator roof limit and quote handoff preserve requirements", async ({ p
   await page.getByLabel("Location", { exact: false }).fill("Pune");
   await expect(page.locator(".estimate-panel")).toContainText("1.0");
   await page.getByRole("link", { name: "Get a personalized assessment" }).click();
+  await expect(page).toHaveURL(/\/contact$/);
   await expect(page.getByLabel("Monthly electricity bill")).toHaveValue("6000");
   await expect(page.getByLabel("What would you like to discuss?")).toContainText("Pune");
   await expect(page.getByLabel("What would you like to discuss?")).toContainText(
@@ -72,16 +73,20 @@ test("contact links and enquiry delivery", async ({ page }) => {
   );
   await page.goto("/contact");
   await expect(page.locator("address a[href^='mailto:']")).toHaveAttribute(
-    "href", "mailto:sanmitrasolar@gmail.com",
+    "href",
+    "mailto:sanmitrasolar@gmail.com",
   );
   await expect(page.locator("address a[href*='wa.me']")).toHaveAttribute(
-    "href", "https://wa.me/918090900606",
+    "href",
+    "https://wa.me/918090900606",
   );
   await expect(page.locator("a.social-icon.whatsapp")).toHaveAttribute(
-    "href", /^https:\/\/wa\.me\/918090900606\?/,
+    "href",
+    /^https:\/\/wa\.me\/918090900606\?/,
   );
   await expect(page.locator("a.social-icon.instagram")).toHaveAttribute(
-    "href", "https://www.instagram.com/sanmitra_solar_001?hvrq=eXZ1bWgxZjQzMm4=",
+    "href",
+    "https://www.instagram.com/sanmitra_solar_001?hvrq=eXZ1bWgxZjQzMm4=",
   );
   const form = page.locator(".contact-form");
   const send = form.getByRole("button", { name: "Send enquiry" });
@@ -127,7 +132,7 @@ test("FormSubmit enquiry from popup", async ({ page }) => {
   await send.click();
   await expect(whatsapp).toBeFocused();
   await expect(form.getByRole("alert")).toContainText("WhatsApp");
-  await whatsapp.fill("9876543210");
+  await whatsapp.fill("+91 98765 43210");
   await form.getByLabel("Monthly consumption").fill("-1");
   await send.click();
   await expect(form.getByRole("alert")).toContainText("kWh");
@@ -146,7 +151,7 @@ test("FormSubmit enquiry from popup", async ({ page }) => {
   expect(body).toContain("browser-test@example.com");
   expect(body).toContain("315");
   expect(body).toContain('name="whatsapp"');
-  expect(body).toContain("9876543210");
+  expect(body).toContain("+919876543210");
 });
 test("project filters and article content work", async ({ page }) => {
   await page.goto("/projects");
@@ -232,4 +237,39 @@ test("roof guide, usage limits and primary domain", async ({ page }) => {
     await expect(panel).toContainText("Above 800 units");
     await expect(panel).not.toContainText("62.0");
   }
+});
+
+test("contact protects full WhatsApp numbers and accepts decimal bills", async ({ page }) => {
+  await page.route("https://formsubmit.co/**", (route) =>
+    route.fulfill({ status: 200, body: "Intercepted" }),
+  );
+  await page.goto("/contact");
+  const form = page.locator(".contact-form");
+  await form.getByLabel("Your name").fill("Browser Test");
+  await form.getByLabel("Email address").fill("test@example.com");
+  await form.getByLabel("Monthly electricity bill").fill("2400.50");
+  await form.getByLabel("What would you like to discuss?").fill("Test");
+  const number = form.getByLabel("WhatsApp number");
+  const send = form.getByRole("button", { name: "Send enquiry" });
+  for (const invalid of ["+918090900", "123abc", "98765432100"]) {
+    await number.fill(invalid);
+    await send.click();
+    await expect(form.getByRole("alert")).toContainText("WhatsApp");
+  }
+  await number.fill("+91 80909 00606");
+  const [request] = await Promise.all([
+    page.waitForRequest("https://formsubmit.co/**"),
+    send.click(),
+  ]);
+  expect(request.postData()).toContain("+918090900606");
+  expect(request.postData()).toContain("2400.50");
+});
+
+test("privacy and company links are ready", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.getByText("Profile coming soon")).toHaveCount(0);
+  await expect(page.locator(".social-icon.facebook")).toHaveCount(0);
+  await page.getByRole("link", { name: "Privacy policy" }).click();
+  await expect(page.locator("h1")).toHaveText("Privacy policy");
+  await expect(page.locator("article")).toContainText("sanmitrasolar@gmail.com");
 });

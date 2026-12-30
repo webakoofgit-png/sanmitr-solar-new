@@ -82,18 +82,7 @@ export function FloatingSocials({
                 <span className="social-tooltip">{item.name}</span>
                 {item.icon}
               </a>
-            ) : (
-              <button
-                key={item.name}
-                className={`social-icon ${item.className} is-unconfigured`}
-                type="button"
-                aria-disabled="true"
-                aria-label={`${item.name} — profile coming soon`}
-              >
-                <span className="social-tooltip">{item.name} · Coming soon</span>
-                {item.icon}
-              </button>
-            ),
+            ) : null,
           )}
         </aside>
       </div>

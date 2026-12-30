@@ -1,4 +1,22 @@
 {
   "framework": "vite",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/services/residential",
+      "destination": "/solutions/residential",
+      "permanent": true
+    },
+    {
+      "source": "/services/industrial",
+      "destination": "/solutions/industrial",
+      "permanent": true
+    },
+    {
+      "source": "/services/commercial",
+      "destination": "/solutions/commercial",
+      "permanent": true
+    }
+  ]
 }

@@ -4,7 +4,7 @@ import { AboutSolarStory } from "./about-solar-story";
 import { HomeSavings } from "./home-savings";
 import { starterArticles } from "@/lib/solar-articles";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import {
   ArrowDown,
   ArrowDownRight,
@@ -21,7 +21,6 @@ import {
   Pause,
   Play,
   Sun,
-  UserRound,
   X,
 } from "lucide-react";
 import { z } from "zod";
@@ -51,7 +50,7 @@ import {
 } from "@/components/ui/accordion";
 import { estimateSolarSavings, maxMonthlyUnits, SOLAR_ASSUMPTIONS } from "@/lib/solar-estimates";
 import { homeSolar } from "@/lib/solar-images";
-import defaultLogo from "@/assets/logo.png";
+import defaultLogo from "@/assets/logo.webp";
 import rooftopSolar from "@/assets/solar-rooftop-editorial.jpg";
 import { LumenRoofHero } from "@/components/lumen-roof-hero";
 
@@ -186,6 +185,7 @@ export function SiteFooter() {
             <Link to="/projects">Projects</Link>
             <Link to="/gallery">Gallery</Link>
             <Link to="/blog">Insights</Link>
+            <Link to="/privacy">Privacy policy</Link>
           </nav>
           <nav aria-label="Solar solutions" className="footer-links">
             <h2>Solar solutions</h2>
@@ -309,7 +309,7 @@ function HomeServices() {
                     pathname: "/contact",
                     search: new URLSearchParams({ service: label }).toString(),
                   }}
-                  aria-label={`Enquire about ${label}`}
+                  aria-label={`${caption} - Enquire about ${label}`}
                   className="group relative isolate flex h-56 items-end overflow-hidden bg-primary p-3 text-white focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-brand-orange sm:h-64 sm:p-4 min-[70rem]:h-[clamp(260px,22vw,330px)]"
                 >
                   <img
@@ -380,7 +380,8 @@ export function HomePage() {
       ...Object.fromEntries(new FormData(form)),
       monthlyUnits: units.validity.valid,
     });
-    const issue = result.error?.issues[0];
+    if (result.success) return prepareWhatsapp(form, result.data.whatsapp);
+    const issue = result.error.issues[0];
     if (issue) {
       event.preventDefault();
       const field = String(issue.path[0]);
@@ -399,10 +400,12 @@ export function HomePage() {
   }
 
   function fieldError(field: string) {
-    return popupError?.field === field && (
-      <p id="popup-error" className="mt-1 text-sm text-destructive" role="alert">
-        {popupError.message}
-      </p>
+    return (
+      popupError?.field === field && (
+        <p id="popup-error" className="mt-1 text-sm text-destructive" role="alert">
+          {popupError.message}
+        </p>
+      )
     );
   }
 
@@ -447,7 +450,7 @@ export function HomePage() {
             <h3 className="mt-5 font-display text-2xl font-semibold leading-tight">
               Have a larger site in mind?
             </h3>
-            <p className="mt-4 max-w-sm text-sm leading-6 text-primary-foreground/70">
+            <p className="mt-4 max-w-sm text-sm leading-6 text-white">
               Share your roof area, electricity use and plans. We’ll help you work out what to
               explore next.
             </p>
@@ -523,7 +526,7 @@ export function HomePage() {
               </div>
               <div>
                 <label className="field-label" htmlFor="popup-whatsapp">
-                  WhatsApp number
+                  WhatsApp number <span>(optional)</span>
                 </label>
                 <input
                   id="popup-whatsapp"
@@ -532,7 +535,7 @@ export function HomePage() {
                   type="tel"
                   autoComplete="tel"
                   {...validationProps("whatsapp")}
-                  maxLength={10}
+                  placeholder="+91 98765 43210"
                 />
                 {fieldError("whatsapp")}
               </div>
@@ -568,7 +571,10 @@ export function HomePage() {
                 {fieldError("message")}
               </div>
               <p className="text-xs leading-5 text-muted-foreground">
-                FormSubmit sends these details to Sanmitra Solar.
+                FormSubmit sends these details to Sanmitra Solar.{" "}
+                <Link className="underline" to="/privacy" target="_blank" rel="noopener noreferrer">
+                  Privacy policy
+                </Link>
               </p>
               <Button type="submit" size="lg" className="w-full rounded-sm">
                 Send enquiry
@@ -981,9 +987,21 @@ export function ContentHero({
 }
 
 const teamMembers = [
-  { name: "Team member 01", role: "", photo: "" },
-  { name: "Team member 02", role: "", photo: "" },
-  { name: "Team member 03", role: "", photo: "" },
+  {
+    name: "Shubham Abhang",
+    role: "Owner",
+    bio: "Shubham leads Sanmitra Solar and oversees the team’s work from the first conversation through installation.",
+  },
+  {
+    name: "Prathamesh Abhang",
+    role: "Sales Head",
+    bio: "With an MBA in Marketing, Prathamesh helps customers compare solar options against their electricity use and budget.",
+  },
+  {
+    name: "Prasad Abhang",
+    role: "Senior Consultant",
+    bio: "Prasad draws on his background in electronics engineering to explain equipment choices and system design.",
+  },
 ];
 
 function TeamSection() {
@@ -1000,35 +1018,75 @@ function TeamSection() {
         Meet the team<span className="heading-highlight">.</span>
       </h2>
       <ul className="mt-8 grid gap-8 md:mt-10 md:grid-cols-3 md:gap-5 lg:gap-8">
-        {teamMembers.map(({ name, role, photo }) => (
+        {teamMembers.map(({ name, role, bio }) => (
           <li key={name}>
-            <div className="relative grid aspect-[5/4] place-items-center overflow-hidden rounded-xl bg-brand-surface md:aspect-square">
-              {photo ? (
-                <img
-                  src={photo}
-                  alt={name}
-                  loading="lazy"
-                  className="absolute inset-0 size-full object-cover object-top"
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  className="grid size-full place-items-center bg-linear-to-br from-brand-teal/5 to-brand-teal/20"
-                >
-                  <div className="grid aspect-square w-2/5 place-items-center rounded-full bg-white/70">
-                    <UserRound className="size-3/5 text-brand-teal" strokeWidth={1.2} />
-                  </div>
-                </div>
-              )}
+            <div
+              aria-hidden="true"
+              className="grid size-16 place-items-center rounded-full bg-brand-night font-display text-xl font-semibold text-white"
+            >
+              {name
+                .split(" ")
+                .map((part) => part[0])
+                .join("")}
             </div>
             <h3 className="mt-5 font-display text-xl font-semibold tracking-tight lg:text-2xl">
               {name}
             </h3>
-            <p className="mt-1 text-sm text-muted-foreground">{role || "Profile coming soon"}</p>
+            <p className="mt-1 text-sm font-semibold text-brand-teal">{role}</p>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">{bio}</p>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+export function PrivacyPage() {
+  return (
+    <PageFrame>
+      <ContentHero
+        kicker="Your information"
+        title="Privacy policy"
+        description="How Sanmitra Solar handles enquiries and solar estimates."
+      />
+      <article className="site-wrap max-w-3xl space-y-5 py-12 leading-7">
+        <h2 className="font-display text-2xl font-semibold">Using the calculator</h2>
+        <p>
+          The calculator runs in your browser. When you ask for a personalized assessment, the site
+          carries your estimate into the contact form. You can review or change the message before
+          sending it. Your browser may retain form values and navigation history.
+        </p>
+        <h2 className="font-display text-2xl font-semibold">Sending an enquiry</h2>
+        <p>
+          We use your name, email, optional WhatsApp number, message and any property or electricity
+          details you provide to answer your questions, assess your requirements and follow up about
+          solar services. Please leave out passwords, payment details and identification numbers.
+        </p>
+        <p>
+          When you submit a form,{" "}
+          <a className="underline" href="https://formsubmit.co/privacy.pdf">
+            FormSubmit
+          </a>{" "}
+          processes the submission and sends it to our email inbox. Messages may remain in our email
+          records. Contact us to ask how long we keep a specific enquiry or to request a copy,
+          correction or deletion.
+        </p>
+        <h2 className="font-display text-2xl font-semibold">Other services</h2>
+        <p>
+          Our hosting provider receives technical information such as your IP address and requested
+          page. Your browser may contact Google Fonts to load typefaces. If you open Instagram or
+          WhatsApp, the service you choose handles your activity under its own privacy policy.
+        </p>
+        <h2 className="font-display text-2xl font-semibold">Contact us</h2>
+        <p>
+          Send privacy questions or requests to{" "}
+          <a className="break-all text-brand-teal underline" href={"mailto:" + CONTACT_EMAIL}>
+            {CONTACT_EMAIL}
+          </a>
+          . Include the email address you used for your enquiry so we can find it.
+        </p>
+      </article>
+    </PageFrame>
   );
 }
 
@@ -1178,7 +1236,7 @@ export function ServicesPage() {
         {listed.map((item, i) => (
           <Link
             key={item.slug}
-            to={`/services/${encodeURIComponent(item.slug)}`}
+            to={`/solutions/${encodeURIComponent(item.slug)}`}
             className="pathway-row"
           >
             <span className="pathway-number">0{i + 1}</span>
@@ -1613,9 +1671,10 @@ export function BlogPostPage({ slug }: { slug: string }) {
 }
 
 export function CalculatorPage() {
+  const initialBill = useLocation().state?.bill;
   const [params] = useSearchParams();
   const [bill, setBill] = useState(() => {
-    const amount = Number(params.get("bill"));
+    const amount = Number(initialBill ?? params.get("bill"));
     return amount > 0 && amount <= 100_000_000 ? amount : 5_000;
   });
   const [tariff, setTariff] = useState(8);
@@ -1816,27 +1875,25 @@ export function CalculatorPage() {
             className="mt-7 w-full rounded-sm bg-brand-orange text-brand-ink hover:bg-brand-orange/90"
           >
             <Link
-              to={{
-                pathname: "/contact",
-                search: new URLSearchParams({
-                  bill: String(bill),
-                  service:
-                    property === "Home"
-                      ? "Residential solar"
-                      : property === "Business"
-                        ? "Commercial solar"
-                        : "Industrial solar",
-                  estimate: JSON.stringify({
-                    location,
-                    area,
-                    tariff,
-                    systemSizeKw: actual?.systemSizeKw,
-                    roofRequired: actual?.roofLabel,
-                    reviewReason: reviewReason ?? undefined,
-                    monthlyGenerationKwh: actual?.monthlyGenerationKwh,
-                    annualSavingsInr: actual ? Math.round(actual.annualSavingsInr) : undefined,
-                  }),
-                }).toString(),
+              to="/contact"
+              state={{
+                bill: String(bill),
+                service:
+                  property === "Home"
+                    ? "Residential solar"
+                    : property === "Business"
+                      ? "Commercial solar"
+                      : "Industrial solar",
+                estimate: JSON.stringify({
+                  location,
+                  area,
+                  tariff,
+                  systemSizeKw: actual?.systemSizeKw,
+                  roofRequired: actual?.roofLabel,
+                  reviewReason: reviewReason ?? undefined,
+                  monthlyGenerationKwh: actual?.monthlyGenerationKwh,
+                  annualSavingsInr: actual ? Math.round(actual.annualSavingsInr) : undefined,
+                }),
               }}
             >
               Get a personalized assessment <ArrowRight size={15} />
@@ -1884,6 +1941,27 @@ export function CalculatorPage() {
   );
 }
 
+const whatsappSchema = z
+  .string()
+  .trim()
+  .max(40, "Check your WhatsApp number.")
+  .transform((value) => value.replace(/[ ()-]/g, ""))
+  .refine((number) => {
+    if (!number) return true;
+    if (number.startsWith("+91")) return /^\+91[6-9]\d{9}$/.test(number);
+    return /^[6-9]\d{9}$/.test(number) || /^\+[1-9]\d{7,14}$/.test(number);
+  }, "Enter a 10-digit Indian WhatsApp number or an international number starting with +.");
+
+function prepareWhatsapp(form: HTMLFormElement, number: string) {
+  form.addEventListener(
+    "formdata",
+    (event) => {
+      event.formData.set("whatsapp", number);
+    },
+    { once: true },
+  );
+}
+
 const contactSchema = z.object({
   name: z
     .string()
@@ -1895,7 +1973,7 @@ const contactSchema = z.object({
     .trim()
     .email("Enter a valid email address.")
     .max(254, "Email must be 254 characters or fewer."),
-  phone: z.string().trim().max(30, "Phone number must be 30 characters or fewer."),
+  whatsapp: whatsappSchema,
   service_interest: z.string().max(80),
   monthly_bill: z.number().min(0).max(100_000_000).nullable(),
   message: z
@@ -1919,11 +1997,7 @@ const popupSchema = z.object({
         domain?.split(".").every((part) => part.length <= 63 && !part.endsWith("-"))
       );
     }, "Enter a valid email address, such as name@example.com."),
-  whatsapp: z.string().trim().refine((value) => {
-    if (!value) return true;
-    const number = value.replace(/[ -]/g, "");
-    return /^\d{10}$/.test(number) || /^\+[1-9]\d{7,14}$/.test(number);
-  }, "Enter a 10-digit WhatsApp number or include the country code with +."),
+  whatsapp: whatsappSchema,
   monthlyUnits: z.boolean().refine((valid) => valid, "Enter 0 kWh or more."),
   message: contactSchema.shape.message,
 });
@@ -1942,7 +2016,7 @@ export function ContactPage({
   const [formError, setFormError] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
   const [serviceInterest, setServiceInterest] = useState(service ?? "");
   const [monthlyBill, setMonthlyBill] = useState(bill ?? "");
   const [message, setMessage] = useState(
@@ -1956,7 +2030,7 @@ export function ContactPage({
     const parsed = contactSchema.safeParse({
       name,
       email,
-      phone,
+      whatsapp,
       service_interest: serviceInterest,
       monthly_bill: monthlyBill ? Number(monthlyBill) : null,
       message,
@@ -1964,8 +2038,12 @@ export function ContactPage({
     if (!parsed.success) {
       event.preventDefault();
       setFormError(parsed.error.issues[0]?.message ?? "Please review the form.");
+      if (parsed.error.issues[0]?.path[0] === "whatsapp") {
+        (event.currentTarget.elements.namedItem("whatsapp") as HTMLInputElement).focus();
+      }
       return;
     }
+    prepareWhatsapp(event.currentTarget, parsed.data.whatsapp);
   }
 
   return (
@@ -2072,18 +2150,18 @@ export function ContactPage({
           </div>
           <div className="form-grid mt-6">
             <div>
-              <label className="field-label" htmlFor="contact-phone">
-                Phone <span>(optional)</span>
+              <label className="field-label" htmlFor="contact-whatsapp">
+                WhatsApp number <span>(optional)</span>
               </label>
               <input
-                id="contact-phone"
-                name="phone"
+                id="contact-whatsapp"
+                name="whatsapp"
                 className="form-control"
                 type="tel"
                 autoComplete="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                maxLength={30}
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                placeholder="+91 98765 43210"
               />
             </div>
             <div>
@@ -2148,8 +2226,10 @@ export function ContactPage({
             Send enquiry <ArrowRight size={15} />
           </Button>
           <p className="mt-4 text-xs leading-5 text-muted-foreground">
-            By submitting, you agree to share your details with Sanmitra Solar
-            via FormSubmit.
+            By submitting, you agree to share your details with Sanmitra Solar via FormSubmit.{" "}
+            <Link className="underline" to="/privacy" target="_blank" rel="noopener noreferrer">
+              Privacy policy
+            </Link>
           </p>
         </form>
       </section>

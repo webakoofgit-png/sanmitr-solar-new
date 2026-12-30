@@ -4,13 +4,10 @@ import { ArrowDownRight } from "lucide-react";
 import withoutSolarCutout from "@/assets/without-solar-cutout.webp";
 import withSolarCutout from "@/assets/with-solar-cutout.webp";
 
-const comparisonImages = {
-  withoutSolar: "/lumen/home-day-no-panels.png",
-  withSolar: "/lumen/home-day-with-panels.webp",
-};
-
 export function LumenRoofHero() {
   const [withSolar, setWithSolar] = useState(false);
+  const [loadAfter, setLoadAfter] = useState(false);
+  const [afterReady, setAfterReady] = useState(false);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--lumen-k", "0");
@@ -28,19 +25,27 @@ export function LumenRoofHero() {
     >
       <div className="solar-compare-images" aria-hidden="true">
         <img
-          src={comparisonImages.withoutSolar}
+          src="/lumen/home-before-1680.webp"
+          srcSet="/lumen/home-before-960.webp 960w, /lumen/home-before-1680.webp 1680w"
+          sizes="100vw"
+          fetchPriority="high"
           alt=""
-          className={withSolar ? "" : "is-active"}
+          className={withSolar && afterReady ? "" : "is-active"}
           width={1680}
           height={945}
         />
-        <img
-          src={comparisonImages.withSolar}
-          alt=""
-          className={withSolar ? "is-active" : ""}
-          width={2560}
-          height={1440}
-        />
+        {loadAfter && (
+          <img
+            src="/lumen/home-after-1680.webp"
+            srcSet="/lumen/home-after-960.webp 960w, /lumen/home-after-1680.webp 1680w"
+            sizes="100vw"
+            onLoad={() => setAfterReady(true)}
+            alt=""
+            className={withSolar && afterReady ? "is-active" : ""}
+            width={1680}
+            height={945}
+          />
+        )}
       </div>
 
       <div className="solar-compare-sides" aria-hidden="true">
@@ -76,7 +81,12 @@ export function LumenRoofHero() {
               type="button"
               aria-pressed={withSolar}
               className={withSolar ? "is-active" : ""}
-              onClick={() => setWithSolar(true)}
+              onPointerEnter={() => setLoadAfter(true)}
+              onFocus={() => setLoadAfter(true)}
+              onClick={() => {
+                setLoadAfter(true);
+                setWithSolar(true);
+              }}
             >
               <b>With Solar</b>
               <small>Reduced bill ₹1,000/month*</small>

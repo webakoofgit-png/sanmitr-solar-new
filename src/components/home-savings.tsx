@@ -150,7 +150,8 @@ export function HomeSavings() {
             month and up to 80% bill savings. Actual output varies by site.
           </p>
           <Link
-            to={bill > 0 && bill <= 100000000 ? `/calculator?bill=${bill}` : "/calculator"}
+            to="/calculator"
+            state={bill > 0 && bill <= 100000000 ? { bill } : null}
             className="admin-save !bg-brand-orange !text-brand-ink"
           >
             Personalize my estimate <ArrowRight size={16} />

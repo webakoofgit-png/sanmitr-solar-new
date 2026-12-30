@@ -900,6 +900,9 @@ h1 {
 .solution-panel:hover .solution-arrow {
   transform: translate(3px, 3px);
 }
+.solution-note .eyebrow-light {
+  color: white;
+}
 .solution-note {
   padding: 32px;
   background: var(--brand-teal);
