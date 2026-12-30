@@ -1,8 +1,8 @@
 import { AboutSolarStory } from "./about-solar-story";
 import { HomeSavings } from "./home-savings";
 import { starterArticles } from "@/lib/solar-articles";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router";
 import {
   ArrowDown,
   ArrowDownRight,
@@ -1612,20 +1612,17 @@ export function BlogPostPage({ slug }: { slug: string }) {
 }
 
 export function CalculatorPage() {
-  const [bill, setBill] = useState(5_000);
+  const [params] = useSearchParams();
+  const [bill, setBill] = useState(() => {
+    const amount = Number(params.get("bill"));
+    return amount > 0 && amount <= 100_000_000 ? amount : 5_000;
+  });
   const [tariff, setTariff] = useState(8);
   const [property, setProperty] = useState("Home");
   const [area, setArea] = useState(0);
   const [location, setLocation] = useState("");
-  const estimate = useMemo(() => estimateSolarSavings(bill, tariff), [bill, tariff]);
-  const size =
-    estimate && area > 0
-      ? Math.min(estimate.systemSizeKw, area / 100)
-      : (estimate?.systemSizeKw ?? 0);
-  const actual =
-    estimate && size < estimate.systemSizeKw
-      ? estimateSolarSavings((bill * size) / estimate.systemSizeKw, tariff)
-      : estimate;
+  const actual = estimateSolarSavings(bill, tariff, area);
+  const size = actual?.systemSizeKw ?? 0;
   return (
     <PageFrame>
       <ContentHero
@@ -1645,7 +1642,7 @@ export function CalculatorPage() {
               type="number"
               min="1"
               max="100000000"
-              step="500"
+              step="any"
               value={bill || ""}
               onChange={(e) => setBill(Number(e.target.value))}
             />
@@ -1832,11 +1829,7 @@ export function CalculatorPage() {
           <h2 className="font-display text-2xl font-semibold">Assumptions behind this estimate</h2>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              ["Sunlight", `${SOLAR_ASSUMPTIONS.peakSunHoursPerDay} peak-sun hours per day`],
-              [
-                "System performance",
-                `${Math.round(SOLAR_ASSUMPTIONS.performanceRatio * 100)}% performance ratio`,
-              ],
+              ["Generation", `${SOLAR_ASSUMPTIONS.monthlyKwhPerKw} kWh per kW per month`],
               [
                 "Bill offset",
                 `${Math.round(SOLAR_ASSUMPTIONS.targetBillOffset * 100)}% of monthly spend`,

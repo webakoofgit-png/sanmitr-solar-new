@@ -1,104 +1,147 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
-import { estimateSolarSavings } from "@/lib/solar-estimates";
+import { estimateSolarSavings, SOLAR_ASSUMPTIONS } from "@/lib/solar-estimates";
+
+const format = (value: number) => value.toLocaleString("en-IN");
+const tariff = SOLAR_ASSUMPTIONS.tariff;
+
 export function HomeSavings() {
-  const [bill, setBill] = useState(5000);
-  const [monthlyUnits, setMonthlyUnits] = useState(625);
-  const tariff = bill > 0 && monthlyUnits > 0 ? bill / monthlyUnits : 8;
-  const estimate = estimateSolarSavings(bill, tariff);
+  const [byBill, setByBill] = useState(false);
+  const [input, setInput] = useState("300");
+  const amount = Number(input);
+  const bill = byBill ? amount : amount * tariff;
+  const estimate = bill <= 100000000 ? estimateSolarSavings(bill) : null;
+  const max = byBill ? 50000 : 1000;
+  const label = byBill ? "Monthly electricity bill" : "Monthly units consumed";
+
+  function switchMode(next: boolean) {
+    if (next === byBill) return;
+    if (input) setInput(String(next ? bill : bill / tariff));
+    setByBill(next);
+  }
+
   return (
     <section className="home-calculator brand-surface-band py-12 md:py-16">
-      <div className="site-wrap grid gap-12 md:grid-cols-2 md:gap-16">
+      <div className="site-wrap grid gap-10 min-[641px]:max-w-[calc(100%-10rem)] lg:grid-cols-2 lg:gap-16">
         <div data-enter="left">
-          <p className="eyebrow">YOUR SOLAR SAVINGS</p>
+          <p className="eyebrow">Your solar savings</p>
           <h2 className="section-heading mt-5">Discover what solar could save you.</h2>
-          <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground">
-            Enter your monthly electricity use and bill for an illustrative solar estimate.
-          </p>
-          <div className="home-savings-inputs mt-9">
-            <div>
-              <label className="field-label" htmlFor="home-units">
-                Monthly units consumed <span>kWh</span>
-              </label>
-              <input
-                id="home-units"
-                className="form-control mt-2"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={1000000}
-                value={monthlyUnits || ""}
-                onChange={(e) => setMonthlyUnits(Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label className="field-label" htmlFor="home-bill">
-                Monthly electricity bill <span>INR</span>
-              </label>
-              <div className="input-prefix mt-2">
-                <span>₹</span>
-                <input
-                  id="home-bill"
-                  type="number"
-                  min={1}
-                  max={100000000}
-                  value={bill || ""}
-                  onChange={(e) => setBill(Number(e.target.value))}
-                />
-              </div>
-            </div>
-          </div>
-          <input
-            type="range"
-            aria-label="Adjust monthly bill"
-            className="range-input"
-            min={1000}
-            max={50000}
-            step={500}
-            value={Math.min(50000, Math.max(1000, bill))}
-            onChange={(e) => setBill(Number(e.target.value))}
-          />
-          <div className="bill-presets" aria-label="Common monthly bills">
-            {[3000, 5000, 10000, 20000].map((amount) => (
+          <div
+            role="group"
+            aria-label="Estimate by"
+            className="mt-7 grid grid-cols-2 rounded-xl bg-white p-1"
+          >
+            {["Monthly units consumed", "Monthly electricity bill"].map((text, i) => (
               <button
-                key={amount}
+                key={text}
                 type="button"
-                aria-pressed={bill === amount}
-                onClick={() => setBill(amount)}
+                aria-pressed={byBill === (i === 1)}
+                onClick={() => switchMode(i === 1)}
+                className="rounded-lg px-3 py-3 text-sm font-medium text-brand-teal aria-pressed:bg-brand-teal aria-pressed:text-white"
               >
-                ₹{amount.toLocaleString("en-IN")}
+                {text}
               </button>
             ))}
           </div>
+          <label className="field-label mt-6" htmlFor="home-usage">
+            {label}
+          </label>
+          <div className="input-prefix mt-2">
+            {byBill && <span>₹</span>}
+            <input
+              id="home-usage"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+            />
+            {!byBill && <span>kWh</span>}
+          </div>
+          <input
+            type="range"
+            aria-label={`Adjust ${label.toLowerCase()}`}
+            className="range-input"
+            min={0}
+            max={max}
+            step={byBill ? 100 : 1}
+            value={Math.max(0, Math.min(max, amount))}
+            onChange={(e) => setInput(e.target.value)}
+          />
           <div className="range-hints">
-            <span>₹1,000</span>
-            <span>₹50,000+</span>
+            <span>0</span>
+            <span>{byBill ? "₹50,000" : "1,000 kWh"}</span>
           </div>
+          <div
+            className="bill-presets"
+            role="group"
+            aria-label={byBill ? "Common bills" : "Monthly use in kWh"}
+          >
+            {(byBill
+              ? [1000, 3000, 5000, 10000, 20000]
+              : Array.from({ length: 10 }, (_, i) => (i + 1) * 100)
+            ).map((end) => (
+              <button
+                key={end}
+                type="button"
+                className="rounded-md"
+                aria-pressed={byBill ? amount === end : amount > end - 100 && amount <= end}
+                onClick={() => setInput(String(end))}
+              >
+                {byBill ? "₹" + format(end) : `${end - 100}–${format(end)}`}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs leading-5 text-muted-foreground">
+            {byBill
+              ? "You can adjust the tariff in your personalized estimate."
+              : "Choose a range to use its upper value, or enter your exact consumption."}
+          </p>
         </div>
-        <div className="estimate-panel !static" data-enter="right">
-          <p className="eyebrow eyebrow-light">YOUR SOLAR SNAPSHOT</p>
-          <p className="mt-8 text-xs text-white/60">Potential annual bill savings</p>
-          <p className="mt-3 font-display text-5xl font-semibold">
-            {estimate ? "₹" + Math.round(estimate.annualSavingsInr).toLocaleString("en-IN") : "—"}
-          </p>
-          <div className="estimate-divider" />
-          <div className="estimate-result">
-            <div>
-              <span>Illustrative system size</span>
-              <strong>{estimate ? estimate.systemSizeKw.toFixed(1) + " kW" : "—"}</strong>
+        <div className="estimate-panel !static rounded-2xl" data-enter="right">
+          <p className="eyebrow eyebrow-light">Your solar snapshot</p>
+          <div aria-live="polite" aria-atomic="true">
+            <p className="mt-7 text-sm text-white/75">Recommended system size</p>
+            <p className="mt-2 font-display text-5xl font-semibold">
+              {estimate ? format(estimate.systemSizeKw) + " kW" : "—"}
+            </p>
+            <div className="estimate-divider" />
+            <div className="estimate-result">
+              {[
+                ["Monthly consumption", estimate && format(estimate.monthlyUnits) + " kWh"],
+                ["Monthly generation", estimate && format(estimate.monthlyGenerationKwh) + " kWh"],
+                [
+                  "Potential annual savings",
+                  estimate && "₹" + format(Math.round(estimate.annualSavingsInr)),
+                ],
+              ].map(([key, value]) => (
+                <div key={key}>
+                  <span>{key}</span>
+                  <strong className="text-right">{value ?? "—"}</strong>
+                </div>
+              ))}
             </div>
-            <div>
-              <span>Monthly generation</span>
-              <strong>{estimate ? Math.round(estimate.monthlyGenerationKwh) + " kWh" : "—"}</strong>
-            </div>
+            {!estimate && (
+              <p className="mt-4 text-sm">
+                Enter a positive amount up to {byBill ? "₹10,00,00,000" : "1,25,00,000 kWh"}.
+              </p>
+            )}
+            {estimate?.provisional && (
+              <p className="mt-4 text-sm text-brand-orange">
+                Please confirm system size with a site survey.
+              </p>
+            )}
           </div>
-          <p className="mt-6 text-[11px] leading-6 text-white/60">
-            Illustrative model: ₹{tariff.toFixed(2)}/kWh from your bill and usage, 80% bill offset,
-            4.5 peak-sun hours/day and 78% performance ratio. No subsidy included. Actual results
-            depend on your site.
+          <p className="mt-6 text-xs leading-5 text-white/70">
+            Estimates assume ₹{tariff} per kWh, {SOLAR_ASSUMPTIONS.monthlyKwhPerKw} kWh per kW each
+            month and up to 80% bill savings. Actual output varies by site.
           </p>
-          <Link to="/calculator" className="admin-save !bg-brand-orange !text-brand-ink">
+          <Link
+            to={estimate ? `/calculator?bill=${bill}` : "/calculator"}
+            className="admin-save !bg-brand-orange !text-brand-ink"
+          >
             Personalize my estimate <ArrowRight size={16} />
           </Link>
         </div>

@@ -178,3 +178,23 @@ test("public content works with database endpoints blocked", async ({ page }) =>
   }
   expect(calls).toEqual([]);
 });
+
+test("homepage solar savings and personalized estimate agree", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("OUR SOLAR SOLUTIONS", { exact: true }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  const section = page.locator(".home-calculator");
+  const panel = section.locator(".estimate-panel");
+  await expect(section.locator("#home-usage")).toHaveValue("300");
+  for (const value of ["3 kW", "300 kWh", "360 kWh", "₹23,040"]) {
+    await expect(panel).toContainText(value);
+  }
+  await section.getByRole("button", { name: "300–400", exact: true }).click();
+  await expect(section.getByRole("slider")).toHaveValue("400");
+  await section.getByRole("button", { name: "Monthly electricity bill" }).click();
+  await expect(section.locator("#home-usage")).toHaveValue("3200");
+  await section.getByRole("link", { name: "Personalize my estimate" }).click();
+  await expect(page.locator("#monthly-bill")).toHaveValue("3200");
+  await expect(page.locator(".estimate-panel")).toContainText("480");
+});

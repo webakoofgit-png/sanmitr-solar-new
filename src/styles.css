@@ -2193,14 +2193,19 @@ body {
   overflow: clip;
 }
 .bill-presets {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 9px;
   margin: 22px 0;
 }
+@media (max-width: 480px) {
+  .bill-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .bill-presets button {
   border: 1px solid var(--border);
-  padding: 9px 13px;
+  padding: 10px 2px;
   font-size: 12px;
   background: var(--card);
   transition:
