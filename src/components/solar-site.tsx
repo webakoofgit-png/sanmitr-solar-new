@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL, SOCIAL_LINKS } from "@/lib/social-links";
 import { AboutSolarStory } from "./about-solar-story";
 import { HomeSavings } from "./home-savings";
 import { starterArticles } from "@/lib/solar-articles";
@@ -13,7 +14,6 @@ import {
   Calculator,
   House,
   UtilityPole,
-  Check,
   MessageCircle,
   ChevronDown,
   Menu,
@@ -347,7 +347,7 @@ function HomeServices() {
   );
 }
 
-const enquiryEndpoint = "https://formsubmit.co/sanmitrasolar0206@gmail.com";
+const enquiryEndpoint = "https://formsubmit.co/" + CONTACT_EMAIL;
 
 export function HomePage() {
   const solutionsRef = useRef<HTMLElement>(null);
@@ -1915,16 +1915,6 @@ export function ContactPage({
 }) {
   const { data: settings } = useSiteSettings();
   const publicContact = settings?.["contact"];
-  const configuredNumber = String(publicContact?.["whatsapp"] ?? "").replace(/\D/g, "");
-  const whatsappNumber = /^[1-9]\d{9,14}$/.test(configuredNumber) ? configuredNumber : "";
-  const contactEmail = String(publicContact?.["email"] ?? "");
-  const enquiryAction = whatsappNumber
-    ? "Send via WhatsApp"
-    : contactEmail
-      ? "Send by email"
-      : "Download enquiry";
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -1937,8 +1927,7 @@ export function ContactPage({
       : "",
   );
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit(event: FormEvent<HTMLFormElement>) {
     setFormError("");
     const parsed = contactSchema.safeParse({
       name,
@@ -1949,50 +1938,10 @@ export function ContactPage({
       message,
     });
     if (!parsed.success) {
+      event.preventDefault();
       setFormError(parsed.error.issues[0]?.message ?? "Please review the form.");
       return;
     }
-    setSubmitting(true);
-    const details = [
-      "Sanmitra Solar enquiry",
-      "Name: " + parsed.data.name,
-      "Email: " + parsed.data.email,
-      "Phone: " + parsed.data.phone,
-      "Interest: " + parsed.data.service_interest,
-      "Monthly bill: " + (parsed.data.monthly_bill ?? "Not supplied"),
-      "",
-      parsed.data.message,
-    ].join("\n");
-    try {
-      if (whatsappNumber) {
-        window.open(
-          "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(details),
-          "_blank",
-          "noopener,noreferrer",
-        );
-      } else if (contactEmail) {
-        window.location.href =
-          "mailto:" +
-          contactEmail +
-          "?subject=" +
-          encodeURIComponent("Solar enquiry from " + parsed.data.name) +
-          "&body=" +
-          encodeURIComponent(details);
-      } else {
-        const url = URL.createObjectURL(new Blob([details], { type: "text/plain;charset=utf-8" }));
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "sanmitra-solar-enquiry.txt";
-        link.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-    } catch {
-      setFormError("Your enquiry could not be prepared. Please try again.");
-      setSubmitting(false);
-      return;
-    }
-    setSubmitting(false);
-    setSubmitted(true);
   }
 
   return (
@@ -2023,6 +1972,14 @@ export function ContactPage({
                   {String(publicContact["email"])}
                 </a>
               )}
+              <a
+                className="block text-brand-teal"
+                href={"https://wa.me/" + SOCIAL_LINKS.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                WhatsApp +91 {SOCIAL_LINKS.whatsapp.slice(2)}
+              </a>
               {Boolean(publicContact["address"]) && <p>{String(publicContact["address"])}</p>}
             </address>
           )}
@@ -2034,154 +1991,142 @@ export function ContactPage({
               Your enquiry
             </p>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              {whatsappNumber
-                ? "Prepare your enquiry and continue in WhatsApp."
-                : contactEmail
-                  ? "Prepare your enquiry in your email application."
-                  : "Download your enquiry details as a text file to share with the team."}
+              Your enquiry goes to Sanmitra Solar through FormSubmit. You may be asked to verify
+              that you are human.
             </p>
           </div>
         </div>
-        {submitted ? (
-          <div className="success-panel" role="status">
-            <span className="success-icon">
-              <Check size={19} />
-            </span>
-            <p className="eyebrow">
-              {whatsappNumber || contactEmail ? "Enquiry prepared" : "Enquiry downloaded"}
-            </p>
-            <h2 className="mt-4 font-display text-3xl font-semibold">Thank you, {name}.</h2>
-            <p className="mt-3 leading-7 text-muted-foreground">
-              {whatsappNumber || contactEmail
-                ? "Your message is ready. Complete sending it in the application that opened."
-                : "Your enquiry file is ready to share. No message has been sent automatically."}
-            </p>
-            <Button
-              variant="outline"
-              className="mt-7 rounded-sm"
-              onClick={() => {
-                setSubmitted(false);
-                setName("");
-                setEmail("");
-                setPhone("");
-                setMessage("");
-              }}
-            >
-              Prepare another enquiry
-            </Button>
-          </div>
-        ) : (
-          <form className="contact-form" onSubmit={submit} noValidate>
-            <div className="form-grid">
-              <div>
-                <label className="field-label" htmlFor="contact-name">
-                  Your name
-                </label>
-                <input
-                  id="contact-name"
-                  className="form-control"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  maxLength={100}
-                />
-              </div>
-              <div>
-                <label className="field-label" htmlFor="contact-email">
-                  Email address
-                </label>
-                <input
-                  id="contact-email"
-                  className="form-control"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  maxLength={254}
-                />
-              </div>
-            </div>
-            <div className="form-grid mt-6">
-              <div>
-                <label className="field-label" htmlFor="contact-phone">
-                  Phone <span>(optional)</span>
-                </label>
-                <input
-                  id="contact-phone"
-                  className="form-control"
-                  type="tel"
-                  autoComplete="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  maxLength={30}
-                />
-              </div>
-              <div>
-                <label className="field-label" htmlFor="contact-service">
-                  What are you exploring?
-                </label>
-                <select
-                  id="contact-service"
-                  className="form-control"
-                  value={serviceInterest}
-                  onChange={(e) => setServiceInterest(e.target.value)}
-                >
-                  <option value="">Select an option</option>
-                  <option>Residential solar</option>
-                  <option>Commercial solar</option>
-                  <option>Industrial solar</option>
-                  {homeServices.flatMap(({ options }) =>
-                    options.map(({ label }) => <option key={label}>{label}</option>),
-                  )}
-                  <option>Maintenance or service</option>
-                  <option>Something else</option>
-                </select>
-              </div>
-            </div>
-            <div className="mt-6">
-              <label className="field-label" htmlFor="contact-bill">
-                Monthly electricity bill <span>(INR, optional)</span>
+        <form
+          className="contact-form"
+          action={enquiryEndpoint}
+          method="post"
+          encType="multipart/form-data"
+          onSubmit={submit}
+          noValidate
+        >
+          <input
+            type="hidden"
+            name="_subject"
+            value={
+              estimate
+                ? "Sanmitra Solar | Calculator assessment"
+                : "Sanmitra Solar | Contact enquiry"
+            }
+          />
+          <div className="form-grid">
+            <div>
+              <label className="field-label" htmlFor="contact-name">
+                Your name
               </label>
               <input
-                id="contact-bill"
+                id="contact-name"
+                name="name"
                 className="form-control"
-                type="number"
-                min="0"
-                max="100000000"
-                value={monthlyBill}
-                onChange={(e) => setMonthlyBill(e.target.value)}
-              />
-            </div>
-            <div className="mt-6">
-              <label className="field-label" htmlFor="contact-message">
-                What would you like to discuss?
-              </label>
-              <textarea
-                id="contact-message"
-                className="form-control min-h-36 resize-y py-3"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                maxLength={3000}
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 required
+                maxLength={100}
               />
             </div>
-            {formError && (
-              <p className="mt-4 text-sm text-destructive" role="alert">
-                {formError}
-              </p>
-            )}
-            <Button type="submit" size="lg" disabled={submitting} className="mt-7 rounded-sm px-6">
-              {submitting ? "Preparing?" : enquiryAction}
-              <ArrowRight size={15} />
-            </Button>
-            <p className="mt-4 text-xs leading-5 text-muted-foreground">
-              Your details are used only to prepare this enquiry. They are not stored by this
-              website.
+            <div>
+              <label className="field-label" htmlFor="contact-email">
+                Email address
+              </label>
+              <input
+                id="contact-email"
+                name="email"
+                className="form-control"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                maxLength={254}
+              />
+            </div>
+          </div>
+          <div className="form-grid mt-6">
+            <div>
+              <label className="field-label" htmlFor="contact-phone">
+                Phone <span>(optional)</span>
+              </label>
+              <input
+                id="contact-phone"
+                name="phone"
+                className="form-control"
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                maxLength={30}
+              />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="contact-service">
+                What are you exploring?
+              </label>
+              <select
+                id="contact-service"
+                name="service_interest"
+                className="form-control"
+                value={serviceInterest}
+                onChange={(e) => setServiceInterest(e.target.value)}
+              >
+                <option value="">Select an option</option>
+                <option>Residential solar</option>
+                <option>Commercial solar</option>
+                <option>Industrial solar</option>
+                {homeServices.flatMap(({ options }) =>
+                  options.map(({ label }) => <option key={label}>{label}</option>),
+                )}
+                <option>Maintenance or service</option>
+                <option>Something else</option>
+              </select>
+            </div>
+          </div>
+          <div className="mt-6">
+            <label className="field-label" htmlFor="contact-bill">
+              Monthly electricity bill <span>(INR, optional)</span>
+            </label>
+            <input
+              id="contact-bill"
+              name="monthly_bill_inr"
+              className="form-control"
+              type="number"
+              min="0"
+              max="100000000"
+              value={monthlyBill}
+              onChange={(e) => setMonthlyBill(e.target.value)}
+            />
+          </div>
+          <div className="mt-6">
+            <label className="field-label" htmlFor="contact-message">
+              What would you like to discuss?
+            </label>
+            <textarea
+              id="contact-message"
+              name="message"
+              className="form-control min-h-36 resize-y py-3"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              maxLength={3000}
+              required
+            />
+          </div>
+          {formError && (
+            <p className="mt-4 text-sm text-destructive" role="alert">
+              {formError}
             </p>
-          </form>
-        )}
+          )}
+          <Button type="submit" size="lg" className="mt-7 rounded-sm px-6">
+            Send enquiry <ArrowRight size={15} />
+          </Button>
+          <p className="mt-4 text-xs leading-5 text-muted-foreground">
+            By submitting, you agree to share your details with Sanmitra Solar
+            via FormSubmit.
+          </p>
+        </form>
       </section>
     </PageFrame>
   );

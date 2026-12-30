@@ -66,24 +66,37 @@ test("calculator roof limit and quote handoff preserve requirements", async ({ p
     '"systemSizeKw":1',
   );
 });
-test("enquiry validates and downloads without database requests", async ({ page }) => {
-  const backendRequests: string[] = [];
-  page.on("request", (request) => {
-    if (/supabase|\/rest\/v1\/|\/auth\/v1\//.test(request.url()))
-      backendRequests.push(request.url());
-  });
+test("contact links and enquiry delivery", async ({ page }) => {
+  await page.route("https://formsubmit.co/**", (route) =>
+    route.fulfill({ status: 200, body: "Intercepted" }),
+  );
   await page.goto("/contact");
-  await page.locator('html[data-hydrated="true"]').waitFor();
-  await page.getByRole("button", { name: "Download enquiry", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("name");
-  await page.getByLabel("Your name").fill("Browser Test");
-  await page.getByLabel("Email address", { exact: true }).fill("browser-test@example.com");
-  await page.getByLabel("What would you like to discuss?").fill("Please review my rooftop.");
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download enquiry", exact: true }).click();
-  expect((await download).suggestedFilename()).toBe("sanmitra-solar-enquiry.txt");
-  await expect(page.getByRole("status")).toContainText("No message has been sent automatically");
-  expect(backendRequests).toEqual([]);
+  await expect(page.locator("address a[href^='mailto:']")).toHaveAttribute(
+    "href", "mailto:sanmitrasolar@gmail.com",
+  );
+  await expect(page.locator("address a[href*='wa.me']")).toHaveAttribute(
+    "href", "https://wa.me/918090900606",
+  );
+  await expect(page.locator("a.social-icon.whatsapp")).toHaveAttribute(
+    "href", /^https:\/\/wa\.me\/918090900606\?/,
+  );
+  await expect(page.locator("a.social-icon.instagram")).toHaveAttribute(
+    "href", "https://www.instagram.com/sanmitra_solar_001?hvrq=eXZ1bWgxZjQzMm4=",
+  );
+  const form = page.locator(".contact-form");
+  const send = form.getByRole("button", { name: "Send enquiry" });
+  await send.click();
+  await expect(form.getByRole("alert")).toContainText("name");
+  await form.getByLabel("Your name").fill("Browser Test");
+  await form.getByLabel("Email address", { exact: true }).fill("browser-test@example.com");
+  await form.getByLabel("What would you like to discuss?").fill("Please review my rooftop.");
+  const [request] = await Promise.all([
+    page.waitForRequest("https://formsubmit.co/**", { timeout: 7000 }),
+    send.click(),
+  ]);
+  expect(request.url()).toBe("https://formsubmit.co/sanmitrasolar@gmail.com");
+  expect(request.method()).toBe("POST");
+  expect(request.postData()).toContain("browser-test@example.com");
 });
 test("FormSubmit enquiry from popup", async ({ page }) => {
   await page.route("https://formsubmit.co/**", (route) =>
@@ -126,7 +139,7 @@ test("FormSubmit enquiry from popup", async ({ page }) => {
     page.waitForRequest("https://formsubmit.co/**", { timeout: 7000 }),
     send.click(),
   ]);
-  expect(request.url()).toBe("https://formsubmit.co/sanmitrasolar0206@gmail.com");
+  expect(request.url()).toBe("https://formsubmit.co/sanmitrasolar@gmail.com");
   expect(request.method()).toBe("POST");
   expect(request.headers()["content-type"]).toContain("multipart/form-data");
   const body = request.postData();

@@ -1,4 +1,4 @@
-﻿import { SOCIAL_LINKS } from "./social-links";
+﻿import { CONTACT_EMAIL, SOCIAL_LINKS } from "./social-links";
 
 export type SolarProject = {
   id: string;
@@ -59,7 +59,7 @@ export const SITE_CONTENT: SiteContentMap = {
 // Public details only. A configured WhatsApp number or email enables direct enquiry sharing.
 export const SITE_SETTINGS: Record<string, Record<string, unknown>> = {
   brand: { name: "Sanmitra Solar", logo: "" },
-  contact: { phone: "", email: "", address: "", whatsapp: SOCIAL_LINKS.whatsapp },
+  contact: { phone: "", email: CONTACT_EMAIL, address: "", whatsapp: SOCIAL_LINKS.whatsapp },
   social: { instagram: SOCIAL_LINKS.instagram, facebook: SOCIAL_LINKS.facebook },
   homepage: {},
 };
